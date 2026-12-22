@@ -1,6 +1,9 @@
 # OldSchool
 
-Fast music player for old Android phones: Android 2.3.6 (API 10), ARMv6, 240x320 ldpi.
+Fast music player for old Android phones. Built for the TCT/Alcatel MTC 960:
+Android 2.3.6 (API 10), ARMv6, 240x320 ldpi, 207 MB RAM.
+
+Plain Java, Android SDK only — no Gradle, no AndroidX, no third-party libraries.
 
 ## Features
 
@@ -13,15 +16,27 @@ Fast music player for old Android phones: Android 2.3.6 (API 10), ARMv6, 240x320
 
 ## Build
 
-No Gradle (AGP needs minSdk >= 24). Needs Android SDK build-tools 36 and
-`platforms/android-10/android.jar`, plus JDK 21.
+Requirements: Android SDK build-tools 36.0.0, `platforms/android-10/android.jar`, JDK 21.
 
 ```bash
 ./build.sh                 # -> OldSchool.apk
+```
+
+## Install
+
+```bash
 adb install -r OldSchool.apk
 ```
 
-## Layout
+## Controls
+
+- tap a track in the list -> plays it and opens the now playing screen
+- prev / play-pause / next buttons on the now playing screen and in the notification
+- drag the seek bar to seek
+- hold VOLUME_UP / VOLUME_DOWN to skip to the next / previous track
+- tap VOLUME_UP / VOLUME_DOWN for a normal volume step
+
+## Project layout
 
 - `src/com/oldschool/player/MainActivity.java` — track list
 - `src/com/oldschool/player/NowPlayingActivity.java` — now playing screen
@@ -29,4 +44,5 @@ adb install -r OldSchool.apk
 - `src/com/oldschool/player/PlayerActivity.java` — volume key long-press handling
 - `src/com/oldschool/player/MusicLibrary.java` — MediaStore scan
 - `src/com/oldschool/player/AlbumArt.java` — album art lookup + memory cache
-
+- `src/com/oldschool/player/Track.java` — track model
+- `res/layout/` — activity_main, row_track, now_playing, notif_player
