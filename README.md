@@ -9,7 +9,8 @@ The code is plain Java against the Android SDK, no Gradle and no AndroidX. The A
 
 ## Features
 
-- track list from `/sdcard/Music`, taken from the MediaStore index instead of walking the SD card
+- track list from `/sdcard/Music`: the MediaStore index plus a directory walk for files the index missed
+- plays what Android 2.3 decodes: MP3, OGG Vorbis, WAV, AAC in M4A/MP4/3GP, AMR, MIDI
 - `MediaPlayer` on `STREAM_MUSIC`, no effects, plays the files as they are
 - now playing screen: album art, title and artist, seek bar, prev/play/next
 - lock screen: notification with album art and buttons; the now playing screen opens over
@@ -19,7 +20,8 @@ The code is plain Java against the Android SDK, no Gradle and no AndroidX. The A
 
 ## Build
 
-Needs Android SDK build-tools 36.0.0, `platforms/android-10/android.jar` and JDK 21.
+Needs Android SDK build-tools 36.0.0, `platforms/android-10/android.jar` and JDK 21. Works on macOS and Linux;
+set `ANDROID_HOME` if the SDK is not in a default location.
 
 ```bash
 ./build.sh                 # -> OldSchool.apk

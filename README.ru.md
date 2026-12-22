@@ -9,7 +9,8 @@ English version: [README.md](README.md)
 
 ## Возможности
 
-- список треков из `/sdcard/Music` берётся из индекса MediaStore, а не обходом карты памяти
+- список треков из `/sdcard/Music`: индекс MediaStore плюс обход каталога для файлов, которых в индексе нет
+- играет то, что умеет Android 2.3: MP3, OGG Vorbis, WAV, AAC в M4A/MP4/3GP, AMR, MIDI
 - `MediaPlayer` на `STREAM_MUSIC`, без эффектов, файлы играют как есть
 - экран «сейчас играет»: обложка, название и исполнитель, полоса перемотки, назад/играть/вперёд
 - экран блокировки: уведомление с обложкой и кнопками; при включении экрана во время
@@ -20,7 +21,8 @@ English version: [README.md](README.md)
 
 ## Сборка
 
-Нужны Android SDK build-tools 36.0.0, `platforms/android-10/android.jar` и JDK 21.
+Нужны Android SDK build-tools 36.0.0, `platforms/android-10/android.jar` и JDK 21. Сборка идёт на macOS и Linux;
+если SDK стоит не в стандартном месте, задайте `ANDROID_HOME`.
 
 ```bash
 ./build.sh                 # -> OldSchool.apk
