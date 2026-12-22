@@ -1,11 +1,31 @@
 #!/bin/bash
 set -e
 ROOT=$(cd "$(dirname "$0")" && pwd)
-SDK=${ANDROID_HOME:-$HOME/Library/Android/sdk}
-BT=${BUILD_TOOLS:-$SDK/build-tools/36.0.0}
+SDK=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}
+if [ -z "$SDK" ]; then
+  for d in "$HOME/Library/Android/sdk" "$HOME/Android/Sdk" "$HOME/Android/sdk"; do
+    if [ -d "$d" ]; then SDK=$d; break; fi
+  done
+fi
+if [ -z "$SDK" ] || [ ! -d "$SDK" ]; then
+  echo "Android SDK not found; set ANDROID_HOME" >&2
+  exit 1
+fi
+if [ -n "$BUILD_TOOLS" ]; then
+  BT=$BUILD_TOOLS
+elif [ -d "$SDK/build-tools/36.0.0" ]; then
+  BT=$SDK/build-tools/36.0.0
+else
+  BT=$(ls -d "$SDK"/build-tools/* 2>/dev/null | sort | tail -1)
+fi
 AJ=$SDK/platforms/android-10/android.jar
 OUT=$ROOT/build
 KS=$ROOT/debug.ks
+
+if [ ! -f "$AJ" ]; then
+  echo "Missing $AJ; run: sdkmanager platforms\\;android-10" >&2
+  exit 1
+fi
 
 rm -rf "$OUT"
 mkdir -p "$OUT/classes" "$OUT/gen" "$OUT/dex"
