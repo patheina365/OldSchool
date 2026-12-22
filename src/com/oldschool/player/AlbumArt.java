@@ -61,6 +61,26 @@ public class AlbumArt {
         }
     }
 
+    private static String thumbKey;
+    private static Bitmap thumb;
+
+    /** Small square thumbnail for the notification, cached for the current track. */
+    public static Bitmap thumb(Track t, int size) {
+        if (t == null) return null;
+        String key = t.album != null ? t.album : t.path;
+        synchronized (cache) {
+            if (thumb != null && key.equals(thumbKey)) return thumb;
+        }
+        Bitmap src = peek(t);
+        if (src == null) return null;
+        Bitmap b = Bitmap.createScaledBitmap(src, size, size, true);
+        synchronized (cache) {
+            thumbKey = key;
+            thumb = b;
+        }
+        return b;
+    }
+
     public static Bitmap scaled(Bitmap src, int size) {
         if (src == null) return null;
         return Bitmap.createScaledBitmap(src, size, size, true);

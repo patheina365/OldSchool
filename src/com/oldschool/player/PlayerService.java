@@ -313,7 +313,7 @@ public class PlayerService extends Service {
         rv.setOnClickPendingIntent(R.id.notif_next, servicePending(ACTION_NEXT, 3));
         Bitmap b = AlbumArt.peek(t);
         if (b != null) {
-            rv.setImageViewBitmap(R.id.notif_art, AlbumArt.scaled(b, 48));
+            rv.setImageViewBitmap(R.id.notif_art, AlbumArt.thumb(t, 48));
         } else {
             rv.setImageViewResource(R.id.notif_art, android.R.drawable.ic_media_play);
             if (artRequested != t) {

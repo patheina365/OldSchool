@@ -43,7 +43,7 @@ public class NowPlayingActivity extends PlayerActivity {
     private final Runnable tick = new Runnable() {
         public void run() {
             updateProgress();
-            handler.postDelayed(this, 500);
+            handler.postDelayed(this, (svc != null && svc.isPlaying()) ? 500 : 1000);
         }
     };
 
