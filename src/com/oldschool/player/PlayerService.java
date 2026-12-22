@@ -1,16 +1,22 @@
 package com.oldschool.player;
 
+import android.app.KeyguardManager;
 import android.app.Notification;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
+import android.graphics.Bitmap;
 import android.media.AudioManager;
 import android.media.MediaPlayer;
+import android.os.Handler;
 import android.os.IBinder;
 import android.os.PowerManager;
 import android.util.Log;
+import android.widget.RemoteViews;
 
 import java.util.ArrayList;
 
@@ -63,11 +69,29 @@ public class PlayerService extends Service {
         }
     };
 
+    private final Handler handler = new Handler();
+
+    /** Screen on while locked + playing -> show the now playing screen over the keyguard. */
+    private final BroadcastReceiver screenReceiver = new BroadcastReceiver() {
+        public void onReceive(Context context, Intent intent) {
+            if (Intent.ACTION_SCREEN_ON.equals(intent.getAction()) && playing) {
+                KeyguardManager km = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
+                if (km != null && km.inKeyguardRestrictedInputMode()) {
+                    Intent np = new Intent(PlayerService.this, NowPlayingActivity.class);
+                    np.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                    np.putExtra(NowPlayingActivity.EXTRA_LOCKSCREEN, true);
+                    startActivity(np);
+                }
+            }
+        }
+    };
+
     @Override
     public void onCreate() {
         super.onCreate();
         instance = this;
         audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        registerReceiver(screenReceiver, new IntentFilter(Intent.ACTION_SCREEN_ON));
     }
 
     @Override
@@ -98,6 +122,11 @@ public class PlayerService extends Service {
     public void onDestroy() {
         releasePlayer();
         if (audioManager != null) audioManager.abandonAudioFocus(focusListener);
+        try {
+            unregisterReceiver(screenReceiver);
+        } catch (Exception e) {
+            // ignore
+        }
         instance = null;
         super.onDestroy();
     }
@@ -257,13 +286,48 @@ public class PlayerService extends Service {
     private void updateNotification() {
         Track t = getTrack();
         if (t == null) return;
-        Notification n = new Notification(android.R.drawable.ic_media_play, t.name(), System.currentTimeMillis());
-        Intent open = new Intent(this, MainActivity.class);
+        RemoteViews rv = new RemoteViews(getPackageName(), R.layout.notif_player);
+        rv.setTextViewText(R.id.notif_title, t.name());
+        rv.setTextViewText(R.id.notif_artist, t.artistName());
+        rv.setImageViewResource(R.id.notif_play,
+                playing ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play);
+        rv.setOnClickPendingIntent(R.id.notif_prev, servicePending(ACTION_PREV, 1));
+        rv.setOnClickPendingIntent(R.id.notif_play, servicePending(ACTION_TOGGLE, 2));
+        rv.setOnClickPendingIntent(R.id.notif_next, servicePending(ACTION_NEXT, 3));
+        Bitmap b = AlbumArt.peek(t);
+        if (b != null) {
+            rv.setImageViewBitmap(R.id.notif_art, AlbumArt.scaled(b, 48));
+        } else {
+            rv.setImageViewResource(R.id.notif_art, android.R.drawable.ic_media_play);
+            loadArtForNotification(t);
+        }
+        Intent open = new Intent(this, NowPlayingActivity.class);
         open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent pi = PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_UPDATE_CURRENT);
-        n.setLatestEventInfo(this, t.name(), (playing ? "Playing - " : "Paused - ") + t.artistName(), pi);
+        Notification n = new Notification(android.R.drawable.ic_media_play, t.name(), System.currentTimeMillis());
+        n.contentView = rv;
+        n.contentIntent = pi;
         n.flags |= Notification.FLAG_ONGOING_EVENT | Notification.FLAG_NO_CLEAR;
         startForeground(NOTIF_ID, n);
+    }
+
+    private PendingIntent servicePending(String action, int req) {
+        Intent i = new Intent(this, PlayerService.class);
+        i.setAction(action);
+        return PendingIntent.getService(this, req, i, PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
+    private void loadArtForNotification(final Track t) {
+        new Thread(new Runnable() {
+            public void run() {
+                AlbumArt.get(getApplicationContext(), t);
+                handler.post(new Runnable() {
+                    public void run() {
+                        if (getTrack() == t) updateNotification();
+                    }
+                });
+            }
+        }).start();
     }
 
     private void notifyState() {

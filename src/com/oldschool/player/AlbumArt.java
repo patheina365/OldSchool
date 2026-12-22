@@ -41,6 +41,20 @@ public class AlbumArt {
         return b;
     }
 
+    /** Cached art only — never touches the disk. */
+    public static Bitmap peek(Track t) {
+        if (t == null) return null;
+        String key = t.album != null ? t.album : t.path;
+        synchronized (cache) {
+            return cache.get(key);
+        }
+    }
+
+    public static Bitmap scaled(Bitmap src, int size) {
+        if (src == null) return null;
+        return Bitmap.createScaledBitmap(src, size, size, true);
+    }
+
     private static Bitmap load(Context ctx, Track t) {
         try {
             String artPath = albumArtPath(ctx, t);

@@ -9,12 +9,15 @@ import android.graphics.Bitmap;
 import android.os.Bundle;
 import android.os.Handler;
 import android.view.View;
+import android.view.WindowManager;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.SeekBar;
 import android.widget.TextView;
 
 public class NowPlayingActivity extends Activity {
+    public static final String EXTRA_LOCKSCREEN = "lockscreen";
+
     private ImageView art;
     private TextView title, artist, pos, dur;
     private SeekBar seek;
@@ -30,6 +33,15 @@ public class NowPlayingActivity extends Activity {
         }
     };
 
+    private final BroadcastReceiver screenOffReceiver = new BroadcastReceiver() {
+        public void onReceive(Context c, Intent i) {
+            if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())
+                    && getIntent().getBooleanExtra(EXTRA_LOCKSCREEN, false)) {
+                finish();
+            }
+        }
+    };
+
     private final Runnable tick = new Runnable() {
         public void run() {
             updateProgress();
@@ -40,6 +52,7 @@ public class NowPlayingActivity extends Activity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED);
         setContentView(R.layout.now_playing);
         art = (ImageView) findViewById(R.id.art);
         title = (TextView) findViewById(R.id.title);
@@ -82,10 +95,17 @@ public class NowPlayingActivity extends Activity {
     }
 
     @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
         svc = PlayerService.get();
         registerReceiver(stateReceiver, new IntentFilter(PlayerService.ACTION_STATE));
+        registerReceiver(screenOffReceiver, new IntentFilter(Intent.ACTION_SCREEN_OFF));
         updateUi();
         handler.post(tick);
     }
@@ -96,6 +116,7 @@ public class NowPlayingActivity extends Activity {
         handler.removeCallbacks(tick);
         try {
             unregisterReceiver(stateReceiver);
+            unregisterReceiver(screenOffReceiver);
         } catch (Exception e) {
             // ignore
         }
