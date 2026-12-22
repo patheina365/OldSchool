@@ -81,11 +81,6 @@ public class AlbumArt {
         return b;
     }
 
-    public static Bitmap scaled(Bitmap src, int size) {
-        if (src == null) return null;
-        return Bitmap.createScaledBitmap(src, size, size, true);
-    }
-
     private static Bitmap load(Context ctx, Track t) {
         try {
             String artPath = albumArtPath(ctx, t);

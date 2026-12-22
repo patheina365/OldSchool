@@ -102,6 +102,10 @@ public class NowPlayingActivity extends PlayerActivity {
     protected void onResume() {
         super.onResume();
         svc = PlayerService.get();
+        if (svc == null) {
+            finish();
+            return;
+        }
         registerReceiver(stateReceiver, new IntentFilter(PlayerService.ACTION_STATE));
         registerReceiver(screenOffReceiver, new IntentFilter(Intent.ACTION_SCREEN_OFF));
         updateUi();
@@ -122,7 +126,10 @@ public class NowPlayingActivity extends PlayerActivity {
 
     private void updateUi() {
         if (svc == null) svc = PlayerService.get();
-        if (svc == null) return;
+        if (svc == null) {
+            finish();
+            return;
+        }
         Track t = svc.getTrack();
         if (t == null) return;
         title.setText(t.name());
