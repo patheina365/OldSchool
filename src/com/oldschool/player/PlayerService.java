@@ -68,7 +68,7 @@ public class PlayerService extends Service {
 
     private final Handler handler = new Handler();
 
-    private final ComponentName mediaButton = new ComponentName(this, MediaButtonReceiver.class);
+    private ComponentName mediaButton;
 
     private final BroadcastReceiver noisyReceiver = new BroadcastReceiver() {
         public void onReceive(Context context, Intent intent) {
@@ -95,6 +95,7 @@ public class PlayerService extends Service {
         super.onCreate();
         instance = this;
         audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        mediaButton = new ComponentName(this, MediaButtonReceiver.class);
         registerReceiver(screenReceiver, new IntentFilter(Intent.ACTION_SCREEN_ON));
         registerReceiver(noisyReceiver, new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY));
     }
@@ -192,6 +193,7 @@ public class PlayerService extends Service {
         player.setAudioStreamType(AudioManager.STREAM_MUSIC);
         player.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK);
         try {
+            Log.i(TAG, "play " + playlist.get(idx).path);
             player.setDataSource(playlist.get(idx).path);
             player.setOnPreparedListener(new MediaPlayer.OnPreparedListener() {
                 public void onPrepared(MediaPlayer mp) {
@@ -206,7 +208,7 @@ public class PlayerService extends Service {
             });
             player.setOnErrorListener(new MediaPlayer.OnErrorListener() {
                 public boolean onError(MediaPlayer mp, int what, int extra) {
-                    Log.w(TAG, "MediaPlayer error " + what + "/" + extra);
+                    Log.w(TAG, "MediaPlayer error " + what + "/" + extra + " " + (getTrack() != null ? getTrack().path : ""));
                     next();
                     return true;
                 }
