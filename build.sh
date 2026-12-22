@@ -1,5 +1,4 @@
 #!/bin/bash
-# OldSchool build: no Gradle (AGP needs minSdk >= 24) -> aapt2 + javac + d8 + apksigner.
 set -e
 ROOT=$(cd "$(dirname "$0")" && pwd)
 SDK=${ANDROID_HOME:-$HOME/Library/Android/sdk}
