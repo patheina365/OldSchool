@@ -5,6 +5,7 @@ import android.app.Notification;
 import android.app.PendingIntent;
 import android.app.Service;
 import android.content.BroadcastReceiver;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
@@ -15,6 +16,7 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.PowerManager;
 import android.util.Log;
+import android.view.KeyEvent;
 import android.widget.RemoteViews;
 
 import java.util.ArrayList;
@@ -71,6 +73,15 @@ public class PlayerService extends Service {
 
     private final Handler handler = new Handler();
 
+    private final ComponentName mediaButton = new ComponentName(this, MediaButtonReceiver.class);
+
+    /** Headphones unplugged -> pause. */
+    private final BroadcastReceiver noisyReceiver = new BroadcastReceiver() {
+        public void onReceive(Context context, Intent intent) {
+            if (playing) pause();
+        }
+    };
+
     /** Screen on while locked + playing -> show the now playing screen over the keyguard. */
     private final BroadcastReceiver screenReceiver = new BroadcastReceiver() {
         public void onReceive(Context context, Intent intent) {
@@ -92,6 +103,7 @@ public class PlayerService extends Service {
         instance = this;
         audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
         registerReceiver(screenReceiver, new IntentFilter(Intent.ACTION_SCREEN_ON));
+        registerReceiver(noisyReceiver, new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY));
     }
 
     @Override
@@ -124,9 +136,11 @@ public class PlayerService extends Service {
         if (audioManager != null) audioManager.abandonAudioFocus(focusListener);
         try {
             unregisterReceiver(screenReceiver);
+            unregisterReceiver(noisyReceiver);
         } catch (Exception e) {
             // ignore
         }
+        if (audioManager != null) audioManager.unregisterMediaButtonEventReceiver(mediaButton);
         instance = null;
         super.onDestroy();
     }
@@ -224,6 +238,7 @@ public class PlayerService extends Service {
         try {
             player.start();
             playing = true;
+            audioManager.registerMediaButtonEventReceiver(mediaButton);
         } catch (Exception e) {
             Log.w(TAG, "start failed", e);
         }
@@ -242,6 +257,19 @@ public class PlayerService extends Service {
         playing = false;
         updateNotification();
         notifyState();
+    }
+
+    /** Headset / bluetooth media button. */
+    public void onMediaButton(int keyCode) {
+        if (keyCode == KeyEvent.KEYCODE_HEADSETHOOK || keyCode == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) {
+            toggle();
+        } else if (keyCode == KeyEvent.KEYCODE_MEDIA_NEXT) {
+            next();
+        } else if (keyCode == KeyEvent.KEYCODE_MEDIA_PREVIOUS) {
+            prev();
+        } else if (keyCode == KeyEvent.KEYCODE_MEDIA_STOP) {
+            pause();
+        }
     }
 
     public void toggle() {

@@ -19,6 +19,12 @@
 
         <service android:name=".PlayerService" />
 
+        <receiver android:name=".MediaButtonReceiver">
+            <intent-filter>
+                <action android:name="android.intent.action.MEDIA_BUTTON" />
+            </intent-filter>
+        </receiver>
+
         <activity android:name=".NowPlayingActivity"
             android:label="Now Playing"
             android:screenOrientation="portrait"
