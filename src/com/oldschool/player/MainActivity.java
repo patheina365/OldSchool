@@ -31,11 +31,11 @@ public class MainActivity extends Activity {
         list.setAdapter(adapter);
         list.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
-                Track t = tracks.get(position);
                 Intent i = new Intent(MainActivity.this, PlayerService.class);
                 i.setAction(PlayerService.ACTION_PLAY);
                 i.putExtra(PlayerService.EXTRA_INDEX, position);
                 startService(i);
+                startActivity(new Intent(MainActivity.this, NowPlayingActivity.class));
             }
         });
         load();

@@ -17,5 +17,9 @@
         </activity>
 
         <service android:name=".PlayerService" />
+
+        <activity android:name=".NowPlayingActivity"
+            android:label="Now Playing"
+            android:theme="@android:style/Theme.NoTitleBar" />
     </application>
 </manifest>
