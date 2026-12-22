@@ -11,6 +11,7 @@
         android:divider="#222222"
         android:dividerHeight="1px"
         android:cacheColorHint="#000000"
+        android:fastScrollEnabled="true"
         android:fadingEdge="none" />
 
     <TextView
