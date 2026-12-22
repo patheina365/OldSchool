@@ -1,0 +1,272 @@
+package com.oldschool.player;
+
+import android.app.Notification;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.Context;
+import android.content.Intent;
+import android.media.AudioManager;
+import android.media.MediaPlayer;
+import android.os.IBinder;
+import android.os.PowerManager;
+import android.util.Log;
+
+import java.util.ArrayList;
+
+/**
+ * Plays /sdcard/Music through MediaPlayer on the STREAM_MUSIC route, with audio focus.
+ * Everything runs on the service main thread; UI talks to it through the static instance
+ * and listens for ACTION_STATE broadcasts.
+ */
+public class PlayerService extends Service {
+    public static final String TAG = "OldSchool";
+    public static final String ACTION_STATE = "com.oldschool.player.STATE_CHANGED";
+    public static final String ACTION_PLAY = "com.oldschool.player.PLAY";
+    public static final String ACTION_TOGGLE = "com.oldschool.player.TOGGLE";
+    public static final String ACTION_NEXT = "com.oldschool.player.NEXT";
+    public static final String ACTION_PREV = "com.oldschool.player.PREV";
+    public static final String ACTION_STOP = "com.oldschool.player.STOP";
+    public static final String EXTRA_INDEX = "index";
+
+    private static final int NOTIF_ID = 1;
+
+    private static PlayerService instance;
+
+    private MediaPlayer player;
+    private final ArrayList<Track> playlist = new ArrayList<Track>();
+    private int index = -1;
+    private boolean playing = false;
+    private boolean prepared = false;
+    private boolean resumeOnFocus = false;
+    private AudioManager audioManager;
+
+    public static PlayerService get() {
+        return instance;
+    }
+
+    private final AudioManager.OnAudioFocusChangeListener focusListener = new AudioManager.OnAudioFocusChangeListener() {
+        public void onAudioFocusChange(int focusChange) {
+            if (focusChange == AudioManager.AUDIOFOCUS_LOSS) {
+                pause();
+            } else if (focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
+                if (playing) {
+                    resumeOnFocus = true;
+                    pause();
+                }
+            } else if (focusChange == AudioManager.AUDIOFOCUS_GAIN) {
+                if (resumeOnFocus) {
+                    resumeOnFocus = false;
+                    start();
+                }
+            }
+        }
+    };
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        instance = this;
+        audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+    }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent != null) {
+            String a = intent.getAction();
+            if (ACTION_PLAY.equals(a)) {
+                playAt(intent.getIntExtra(EXTRA_INDEX, 0));
+            } else if (ACTION_TOGGLE.equals(a)) {
+                toggle();
+            } else if (ACTION_NEXT.equals(a)) {
+                next();
+            } else if (ACTION_PREV.equals(a)) {
+                prev();
+            } else if (ACTION_STOP.equals(a)) {
+                stop();
+            }
+        }
+        return START_NOT_STICKY;
+    }
+
+    @Override
+    public IBinder onBind(Intent intent) {
+        return null;
+    }
+
+    @Override
+    public void onDestroy() {
+        releasePlayer();
+        if (audioManager != null) audioManager.abandonAudioFocus(focusListener);
+        instance = null;
+        super.onDestroy();
+    }
+
+    // ---- state for the UI ----
+
+    public boolean isPlaying() { return playing; }
+    public int getIndex() { return index; }
+    public int getCount() { return playlist.size(); }
+    public Track getTrack() { return (index >= 0 && index < playlist.size()) ? playlist.get(index) : null; }
+
+    public int getPosition() {
+        try {
+            return (player != null && prepared) ? player.getCurrentPosition() : 0;
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    public int getDuration() {
+        try {
+            if (player != null && prepared) {
+                int d = player.getDuration();
+                if (d > 0) return d;
+            }
+        } catch (Exception e) {
+            // ignore
+        }
+        Track t = getTrack();
+        return t != null ? (int) t.duration : 0;
+    }
+
+    // ---- controls ----
+
+    public void playAt(int i) {
+        if (playlist.isEmpty()) playlist.addAll(MusicLibrary.scan(this));
+        if (playlist.isEmpty()) return;
+        if (i < 0) i = 0;
+        if (i >= playlist.size()) i = 0;
+        index = i;
+        releasePlayer();
+        player = new MediaPlayer();
+        player.setAudioStreamType(AudioManager.STREAM_MUSIC);
+        player.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK);
+        try {
+            player.setDataSource(playlist.get(i).path);
+            player.setOnPreparedListener(new MediaPlayer.OnPreparedListener() {
+                public void onPrepared(MediaPlayer mp) {
+                    prepared = true;
+                    start();
+                }
+            });
+            player.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
+                public void onCompletion(MediaPlayer mp) {
+                    next();
+                }
+            });
+            player.setOnErrorListener(new MediaPlayer.OnErrorListener() {
+                public boolean onError(MediaPlayer mp, int what, int extra) {
+                    Log.w(TAG, "MediaPlayer error " + what + "/" + extra);
+                    next();
+                    return true;
+                }
+            });
+            player.prepareAsync();
+        } catch (Exception e) {
+            Log.w(TAG, "cannot play " + playlist.get(i).path, e);
+            next();
+        }
+    }
+
+    public void start() {
+        if (player == null) return;
+        if (audioManager.requestAudioFocus(focusListener, AudioManager.STREAM_MUSIC,
+                AudioManager.AUDIOFOCUS_GAIN) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+            return;
+        }
+        try {
+            player.start();
+            playing = true;
+        } catch (Exception e) {
+            Log.w(TAG, "start failed", e);
+        }
+        updateNotification();
+        notifyState();
+    }
+
+    public void pause() {
+        if (player != null && playing) {
+            try {
+                player.pause();
+            } catch (Exception e) {
+                // ignore
+            }
+        }
+        playing = false;
+        updateNotification();
+        notifyState();
+    }
+
+    public void toggle() {
+        if (playing) {
+            pause();
+        } else if (player != null) {
+            start();
+        } else {
+            playAt(index < 0 ? 0 : index);
+        }
+    }
+
+    public void next() {
+        if (playlist.isEmpty()) return;
+        playAt((index + 1) % playlist.size());
+    }
+
+    public void prev() {
+        if (playlist.isEmpty()) return;
+        if (getPosition() > 3000) {
+            seekTo(0);
+        } else {
+            playAt((index - 1 + playlist.size()) % playlist.size());
+        }
+    }
+
+    public void seekTo(int ms) {
+        if (player != null && prepared) {
+            try {
+                player.seekTo(ms);
+            } catch (Exception e) {
+                // ignore
+            }
+        }
+    }
+
+    public void stop() {
+        pause();
+        releasePlayer();
+        stopForeground(true);
+        stopSelf();
+    }
+
+    private void releasePlayer() {
+        prepared = false;
+        playing = false;
+        if (player != null) {
+            try {
+                player.release();
+            } catch (Exception e) {
+                // ignore
+            }
+            player = null;
+        }
+    }
+
+    // ---- notification ----
+
+    private void updateNotification() {
+        Track t = getTrack();
+        if (t == null) return;
+        Notification n = new Notification(android.R.drawable.ic_media_play, t.name(), System.currentTimeMillis());
+        Intent open = new Intent(this, MainActivity.class);
+        open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        PendingIntent pi = PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_UPDATE_CURRENT);
+        n.setLatestEventInfo(this, t.name(), (playing ? "Playing - " : "Paused - ") + t.artistName(), pi);
+        n.flags |= Notification.FLAG_ONGOING_EVENT | Notification.FLAG_NO_CLEAR;
+        startForeground(NOTIF_ID, n);
+    }
+
+    private void notifyState() {
+        sendBroadcast(new Intent(ACTION_STATE));
+    }
+}

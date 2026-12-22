@@ -1,6 +1,7 @@
 package com.oldschool.player;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
 import android.view.LayoutInflater;
@@ -10,7 +11,6 @@ import android.widget.AdapterView;
 import android.widget.BaseAdapter;
 import android.widget.ListView;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import java.util.ArrayList;
 
@@ -32,7 +32,10 @@ public class MainActivity extends Activity {
         list.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
                 Track t = tracks.get(position);
-                Toast.makeText(MainActivity.this, t.name() + " - " + t.artistName(), Toast.LENGTH_SHORT).show();
+                Intent i = new Intent(MainActivity.this, PlayerService.class);
+                i.setAction(PlayerService.ACTION_PLAY);
+                i.putExtra(PlayerService.EXTRA_INDEX, position);
+                startService(i);
             }
         });
         load();
