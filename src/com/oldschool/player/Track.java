@@ -1,13 +1,12 @@
 package com.oldschool.player;
 
-/** One audio file from the media library. */
 public class Track {
     public final long id;
     public final String path;
     public final String title;
     public final String artist;
     public final String album;
-    public final long duration; // milliseconds
+    public final long duration;
 
     public Track(long id, String path, String title, String artist, String album, long duration) {
         this.id = id;
@@ -18,7 +17,6 @@ public class Track {
         this.duration = duration;
     }
 
-    /** Title, or the file name when the tag is missing. */
     public String name() {
         if (title != null && title.length() > 0) return title;
         int slash = path.lastIndexOf('/');

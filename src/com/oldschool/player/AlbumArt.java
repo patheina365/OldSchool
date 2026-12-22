@@ -6,7 +6,6 @@ import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.media.MediaMetadataRetriever;
-import android.net.Uri;
 import android.os.Handler;
 import android.provider.MediaStore;
 
@@ -14,10 +13,9 @@ import java.io.File;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** Album art lookup: MediaStore album thumbs first, embedded picture as fallback. */
 public class AlbumArt {
     private static final int CACHE_SIZE = 8;
-    private static final int TARGET = 160; // px — the art view on a 240x320 screen is ~140 px
+    private static final int TARGET = 160;
 
     private static final LinkedHashMap<String, Bitmap> cache =
             new LinkedHashMap<String, Bitmap>(16, 0.75f, true) {
@@ -26,7 +24,6 @@ public class AlbumArt {
                 }
             };
 
-    /** Loads art on the worker thread, then runs onDone on the main thread handler h. */
     public static void fetch(final Context ctx, final Track t, final Handler h, final Runnable onDone) {
         Bg.run(new Runnable() {
             public void run() {
@@ -52,7 +49,6 @@ public class AlbumArt {
         return b;
     }
 
-    /** Cached art only — never touches the disk. */
     public static Bitmap peek(Track t) {
         if (t == null) return null;
         String key = t.album != null ? t.album : t.path;
@@ -64,7 +60,6 @@ public class AlbumArt {
     private static String thumbKey;
     private static Bitmap thumb;
 
-    /** Small square thumbnail for the notification, cached for the current track. */
     public static Bitmap thumb(Track t, int size) {
         if (t == null) return null;
         String key = t.album != null ? t.album : t.path;
@@ -89,7 +84,7 @@ public class AlbumArt {
                 if (b != null) return b;
             }
         } catch (Exception e) {
-            // try embedded next
+
         }
         MediaMetadataRetriever mmr = null;
         try {
@@ -100,7 +95,7 @@ public class AlbumArt {
                 return decodeBytes(data);
             }
         } catch (Exception e) {
-            // no art
+
         } finally {
             if (mmr != null) {
                 try { mmr.release(); } catch (Exception e) { }
@@ -123,7 +118,7 @@ public class AlbumArt {
                 if (p != null && new File(p).exists()) return p;
             }
         } catch (Exception e) {
-            // ignore
+
         } finally {
             if (c != null) c.close();
         }

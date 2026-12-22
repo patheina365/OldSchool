@@ -21,11 +21,6 @@ import android.widget.RemoteViews;
 
 import java.util.ArrayList;
 
-/**
- * Plays /sdcard/Music through MediaPlayer on the STREAM_MUSIC route, with audio focus.
- * Everything runs on the service main thread; UI talks to it through the static instance
- * and listens for ACTION_STATE broadcasts.
- */
 public class PlayerService extends Service {
     public static final String TAG = "OldSchool";
     public static final String ACTION_STATE = "com.oldschool.player.STATE_CHANGED";
@@ -75,14 +70,12 @@ public class PlayerService extends Service {
 
     private final ComponentName mediaButton = new ComponentName(this, MediaButtonReceiver.class);
 
-    /** Headphones unplugged -> pause. */
     private final BroadcastReceiver noisyReceiver = new BroadcastReceiver() {
         public void onReceive(Context context, Intent intent) {
             if (playing) pause();
         }
     };
 
-    /** Screen on while locked + playing -> show the now playing screen over the keyguard. */
     private final BroadcastReceiver screenReceiver = new BroadcastReceiver() {
         public void onReceive(Context context, Intent intent) {
             if (Intent.ACTION_SCREEN_ON.equals(intent.getAction()) && playing) {
@@ -138,14 +131,12 @@ public class PlayerService extends Service {
             unregisterReceiver(screenReceiver);
             unregisterReceiver(noisyReceiver);
         } catch (Exception e) {
-            // ignore
+
         }
         if (audioManager != null) audioManager.unregisterMediaButtonEventReceiver(mediaButton);
         instance = null;
         super.onDestroy();
     }
-
-    // ---- state for the UI ----
 
     public boolean isPlaying() { return playing; }
     public int getIndex() { return index; }
@@ -167,13 +158,11 @@ public class PlayerService extends Service {
                 if (d > 0) return d;
             }
         } catch (Exception e) {
-            // ignore
+
         }
         Track t = getTrack();
         return t != null ? (int) t.duration : 0;
     }
-
-    // ---- controls ----
 
     public void playAt(final int i) {
         if (playlist.isEmpty()) {
@@ -251,7 +240,7 @@ public class PlayerService extends Service {
             try {
                 player.pause();
             } catch (Exception e) {
-                // ignore
+
             }
         }
         playing = false;
@@ -259,7 +248,6 @@ public class PlayerService extends Service {
         notifyState();
     }
 
-    /** Headset / bluetooth media button. */
     public void onMediaButton(int keyCode) {
         if (keyCode == KeyEvent.KEYCODE_HEADSETHOOK || keyCode == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) {
             toggle();
@@ -301,7 +289,7 @@ public class PlayerService extends Service {
             try {
                 player.seekTo(ms);
             } catch (Exception e) {
-                // ignore
+
             }
         }
     }
@@ -320,13 +308,11 @@ public class PlayerService extends Service {
             try {
                 player.release();
             } catch (Exception e) {
-                // ignore
+
             }
             player = null;
         }
     }
-
-    // ---- notification ----
 
     private void updateNotification() {
         Track t = getTrack();

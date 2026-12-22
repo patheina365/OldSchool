@@ -120,7 +120,7 @@ public class NowPlayingActivity extends PlayerActivity {
             unregisterReceiver(stateReceiver);
             unregisterReceiver(screenOffReceiver);
         } catch (Exception e) {
-            // ignore
+
         }
     }
 

@@ -11,17 +11,14 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 
-/** Reads the track list from the MediaStore index (fast: it is an SQLite table). */
 public class MusicLibrary {
 
     private static ArrayList<Track> cached;
 
-    /** Last scan result, or null when nothing was scanned yet. */
     public static synchronized ArrayList<Track> cached() {
         return cached;
     }
 
-    /** Scans once and caches the result; call from a background thread. */
     public static synchronized ArrayList<Track> get(Context ctx) {
         if (cached == null) cached = scan(ctx);
         return cached;
@@ -58,7 +55,7 @@ public class MusicLibrary {
                 }
             }
         } catch (Exception e) {
-            // fall through: empty list
+
         } finally {
             if (c != null) c.close();
         }
@@ -71,7 +68,6 @@ public class MusicLibrary {
         return out;
     }
 
-    /** Fallback when MediaStore has nothing for /sdcard/Music yet. */
     private static void scanFiles(String root, ArrayList<Track> out) {
         java.io.File dir = new java.io.File(root);
         walk(dir, out);

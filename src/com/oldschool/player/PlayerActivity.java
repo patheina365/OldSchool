@@ -5,10 +5,6 @@ import android.content.Context;
 import android.media.AudioManager;
 import android.view.KeyEvent;
 
-/**
- * Base activity with the volume key behaviour: tap = normal volume step,
- * hold VOLUME_UP = next track, hold VOLUME_DOWN = previous track.
- */
 public abstract class PlayerActivity extends Activity {
     protected PlayerService svc;
     private boolean volumeLongPressed;
