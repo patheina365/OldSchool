@@ -20,7 +20,10 @@ public class Track {
     public String name() {
         if (title != null && title.length() > 0) return title;
         int slash = path.lastIndexOf('/');
-        return slash >= 0 ? path.substring(slash + 1) : path;
+        String n = slash >= 0 ? path.substring(slash + 1) : path;
+        int dot = n.lastIndexOf('.');
+        if (dot > 0) n = n.substring(0, dot);
+        return n;
     }
 
     public String artistName() {

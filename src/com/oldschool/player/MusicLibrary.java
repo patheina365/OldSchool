@@ -7,9 +7,11 @@ import android.net.Uri;
 import android.os.Environment;
 import android.provider.MediaStore;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
 
 public class MusicLibrary {
 
@@ -26,6 +28,7 @@ public class MusicLibrary {
 
     public static ArrayList<Track> scan(Context ctx) {
         ArrayList<Track> out = new ArrayList<Track>();
+        HashSet<String> seen = new HashSet<String>();
         String root = Environment.getExternalStorageDirectory().getAbsolutePath() + "/Music/";
         ContentResolver cr = ctx.getContentResolver();
         Uri uri = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI;
@@ -50,6 +53,7 @@ public class MusicLibrary {
                 while (c.moveToNext()) {
                     String path = c.getString(iData);
                     if (path == null) continue;
+                    if (!seen.add(key(path, root))) continue;
                     out.add(new Track(c.getLong(iId), path, c.getString(iTitle), c.getString(iArtist),
                             c.getString(iAlbum), c.getLong(iDur)));
                 }
@@ -59,7 +63,7 @@ public class MusicLibrary {
         } finally {
             if (c != null) c.close();
         }
-        if (out.isEmpty()) scanFiles(root, out);
+        walk(new File(root), out, seen, root);
         Collections.sort(out, new Comparator<Track>() {
             public int compare(Track a, Track b) {
                 return a.name().compareToIgnoreCase(b.name());
@@ -68,28 +72,36 @@ public class MusicLibrary {
         return out;
     }
 
-    private static void scanFiles(String root, ArrayList<Track> out) {
-        java.io.File dir = new java.io.File(root);
-        walk(dir, out);
+    private static String key(String path, String root) {
+        if (path.startsWith(root)) return path.substring(root.length());
+        int i = path.indexOf("/Music/");
+        if (i >= 0) return path.substring(i + 7);
+        return path;
     }
 
-    private static void walk(java.io.File dir, ArrayList<Track> out) {
+    private static void walk(File dir, ArrayList<Track> out, HashSet<String> seen, String root) {
         if (dir == null || !dir.isDirectory()) return;
-        java.io.File[] files = dir.listFiles();
+        File[] files = dir.listFiles();
         if (files == null) return;
         for (int i = 0; i < files.length; i++) {
-            java.io.File f = files[i];
+            File f = files[i];
             if (f.isDirectory()) {
-                walk(f, out);
+                walk(f, out, seen, root);
             } else if (isAudio(f.getName())) {
-                out.add(new Track(0, f.getAbsolutePath(), null, null, null, 0));
+                String p = f.getAbsolutePath();
+                if (seen.add(key(p, root))) {
+                    out.add(new Track(0, p, null, null, null, 0));
+                }
             }
         }
     }
 
     private static boolean isAudio(String name) {
         String n = name.toLowerCase();
-        return n.endsWith(".mp3") || n.endsWith(".ogg") || n.endsWith(".wav") || n.endsWith(".m4a")
-                || n.endsWith(".aac") || n.endsWith(".amr");
+        return n.endsWith(".mp3") || n.endsWith(".ogg") || n.endsWith(".oga") || n.endsWith(".wav")
+                || n.endsWith(".m4a") || n.endsWith(".m4b") || n.endsWith(".mp4") || n.endsWith(".3gp")
+                || n.endsWith(".aac") || n.endsWith(".amr") || n.endsWith(".awb") || n.endsWith(".mid")
+                || n.endsWith(".midi") || n.endsWith(".xmf") || n.endsWith(".mxmf") || n.endsWith(".rtttl")
+                || n.endsWith(".rtx") || n.endsWith(".ota") || n.endsWith(".imy") || n.endsWith(".smf");
     }
 }
