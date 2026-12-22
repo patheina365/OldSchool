@@ -49,19 +49,28 @@ public class MainActivity extends PlayerActivity {
     }
 
     private void load() {
-        new Thread(new Runnable() {
+        ArrayList<Track> lib = MusicLibrary.cached();
+        if (lib != null) {
+            show(lib);
+            return;
+        }
+        Bg.run(new Runnable() {
             public void run() {
-                final ArrayList<Track> found = MusicLibrary.scan(MainActivity.this);
+                final ArrayList<Track> found = MusicLibrary.get(MainActivity.this);
                 handler.post(new Runnable() {
                     public void run() {
-                        tracks.clear();
-                        tracks.addAll(found);
-                        adapter.notifyDataSetChanged();
-                        empty.setVisibility(tracks.isEmpty() ? View.VISIBLE : View.GONE);
+                        show(found);
                     }
                 });
             }
-        }).start();
+        });
+    }
+
+    private void show(ArrayList<Track> found) {
+        tracks.clear();
+        tracks.addAll(found);
+        adapter.notifyDataSetChanged();
+        empty.setVisibility(tracks.isEmpty() ? View.VISIBLE : View.GONE);
     }
 
     private class TrackAdapter extends BaseAdapter {

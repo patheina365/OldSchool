@@ -161,18 +161,35 @@ public class PlayerService extends Service {
 
     // ---- controls ----
 
-    public void playAt(int i) {
-        if (playlist.isEmpty()) playlist.addAll(MusicLibrary.scan(this));
+    public void playAt(final int i) {
+        if (playlist.isEmpty()) {
+            ArrayList<Track> lib = MusicLibrary.cached();
+            if (lib == null) {
+                Bg.run(new Runnable() {
+                    public void run() {
+                        MusicLibrary.get(getApplicationContext());
+                        handler.post(new Runnable() {
+                            public void run() {
+                                playAt(i);
+                            }
+                        });
+                    }
+                });
+                return;
+            }
+            playlist.addAll(lib);
+        }
         if (playlist.isEmpty()) return;
-        if (i < 0) i = 0;
-        if (i >= playlist.size()) i = 0;
-        index = i;
+        int idx = i;
+        if (idx < 0) idx = 0;
+        if (idx >= playlist.size()) idx = 0;
+        index = idx;
         releasePlayer();
         player = new MediaPlayer();
         player.setAudioStreamType(AudioManager.STREAM_MUSIC);
         player.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK);
         try {
-            player.setDataSource(playlist.get(i).path);
+            player.setDataSource(playlist.get(idx).path);
             player.setOnPreparedListener(new MediaPlayer.OnPreparedListener() {
                 public void onPrepared(MediaPlayer mp) {
                     prepared = true;
@@ -193,7 +210,7 @@ public class PlayerService extends Service {
             });
             player.prepareAsync();
         } catch (Exception e) {
-            Log.w(TAG, "cannot play " + playlist.get(i).path, e);
+            Log.w(TAG, "cannot play " + playlist.get(idx).path, e);
             next();
         }
     }

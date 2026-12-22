@@ -14,6 +14,19 @@ import java.util.Comparator;
 /** Reads the track list from the MediaStore index (fast: it is an SQLite table). */
 public class MusicLibrary {
 
+    private static ArrayList<Track> cached;
+
+    /** Last scan result, or null when nothing was scanned yet. */
+    public static synchronized ArrayList<Track> cached() {
+        return cached;
+    }
+
+    /** Scans once and caches the result; call from a background thread. */
+    public static synchronized ArrayList<Track> get(Context ctx) {
+        if (cached == null) cached = scan(ctx);
+        return cached;
+    }
+
     public static ArrayList<Track> scan(Context ctx) {
         ArrayList<Track> out = new ArrayList<Track>();
         String root = Environment.getExternalStorageDirectory().getAbsolutePath() + "/Music/";
