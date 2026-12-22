@@ -146,18 +146,13 @@ public class NowPlayingActivity extends PlayerActivity {
     }
 
     private void loadArt(final Track t) {
-        new Thread(new Runnable() {
+        AlbumArt.fetch(this, t, handler, new Runnable() {
             public void run() {
-                final Bitmap b = AlbumArt.get(getApplicationContext(), t);
-                handler.post(new Runnable() {
-                    public void run() {
-                        if (shown == t) {
-                            if (b != null) art.setImageBitmap(b);
-                            else art.setImageDrawable(null);
-                        }
-                    }
-                });
+                if (shown != t) return;
+                Bitmap b = AlbumArt.peek(t);
+                if (b != null) art.setImageBitmap(b);
+                else art.setImageDrawable(null);
             }
-        }).start();
+        });
     }
 }

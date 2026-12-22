@@ -19,6 +19,7 @@ public class MainActivity extends PlayerActivity {
     private TrackAdapter adapter;
     private ListView list;
     private TextView empty;
+    private LayoutInflater inflater;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -26,6 +27,7 @@ public class MainActivity extends PlayerActivity {
         setContentView(R.layout.activity_main);
         list = (ListView) findViewById(R.id.list);
         empty = (TextView) findViewById(R.id.empty);
+        inflater = LayoutInflater.from(this);
         adapter = new TrackAdapter();
         list.setAdapter(adapter);
         list.setOnItemClickListener(new AdapterView.OnItemClickListener() {
@@ -70,7 +72,7 @@ public class MainActivity extends PlayerActivity {
         public View getView(int position, View convertView, ViewGroup parent) {
             ViewHolder h;
             if (convertView == null) {
-                convertView = LayoutInflater.from(MainActivity.this).inflate(R.layout.row_track, parent, false);
+                convertView = inflater.inflate(R.layout.row_track, parent, false);
                 h = new ViewHolder();
                 h.title = (TextView) convertView.findViewById(R.id.title);
                 h.artist = (TextView) convertView.findViewById(R.id.artist);

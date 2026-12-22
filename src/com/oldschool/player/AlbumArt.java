@@ -7,16 +7,22 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.media.MediaMetadataRetriever;
 import android.net.Uri;
+import android.os.Handler;
 import android.provider.MediaStore;
 
 import java.io.File;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /** Album art lookup: MediaStore album thumbs first, embedded picture as fallback. */
 public class AlbumArt {
     private static final int CACHE_SIZE = 8;
-    private static final int TARGET = 220; // px, enough for the 240x320 screen
+    private static final int TARGET = 160; // px — the art view on a 240x320 screen is ~140 px
+
+    /** One worker for the whole app: art loads never run twice at once and never on the UI thread. */
+    private static final ExecutorService WORKER = Executors.newSingleThreadExecutor();
 
     private static final LinkedHashMap<String, Bitmap> cache =
             new LinkedHashMap<String, Bitmap>(16, 0.75f, true) {
@@ -24,6 +30,16 @@ public class AlbumArt {
                     return size() > CACHE_SIZE;
                 }
             };
+
+    /** Loads art on the worker thread, then runs onDone on the main thread handler h. */
+    public static void fetch(final Context ctx, final Track t, final Handler h, final Runnable onDone) {
+        WORKER.execute(new Runnable() {
+            public void run() {
+                get(ctx.getApplicationContext(), t);
+                if (h != null && onDone != null) h.post(onDone);
+            }
+        });
+    }
 
     public static Bitmap get(Context ctx, Track t) {
         if (t == null) return null;

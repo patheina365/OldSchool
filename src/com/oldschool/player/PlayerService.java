@@ -2,7 +2,6 @@ package com.oldschool.player;
 
 import android.app.KeyguardManager;
 import android.app.Notification;
-import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
 import android.content.BroadcastReceiver;
@@ -46,6 +45,7 @@ public class PlayerService extends Service {
     private boolean prepared = false;
     private boolean resumeOnFocus = false;
     private AudioManager audioManager;
+    private Track artRequested;
 
     public static PlayerService get() {
         return instance;
@@ -299,7 +299,10 @@ public class PlayerService extends Service {
             rv.setImageViewBitmap(R.id.notif_art, AlbumArt.scaled(b, 48));
         } else {
             rv.setImageViewResource(R.id.notif_art, android.R.drawable.ic_media_play);
-            loadArtForNotification(t);
+            if (artRequested != t) {
+                artRequested = t;
+                loadArtForNotification(t);
+            }
         }
         Intent open = new Intent(this, NowPlayingActivity.class);
         open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
@@ -318,16 +321,11 @@ public class PlayerService extends Service {
     }
 
     private void loadArtForNotification(final Track t) {
-        new Thread(new Runnable() {
+        AlbumArt.fetch(this, t, handler, new Runnable() {
             public void run() {
-                AlbumArt.get(getApplicationContext(), t);
-                handler.post(new Runnable() {
-                    public void run() {
-                        if (getTrack() == t) updateNotification();
-                    }
-                });
+                if (getTrack() == t) updateNotification();
             }
-        }).start();
+        });
     }
 
     private void notifyState() {
