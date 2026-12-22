@@ -1,6 +1,5 @@
 package com.oldschool.player;
 
-import android.app.Activity;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -15,14 +14,13 @@ import android.widget.ImageView;
 import android.widget.SeekBar;
 import android.widget.TextView;
 
-public class NowPlayingActivity extends Activity {
+public class NowPlayingActivity extends PlayerActivity {
     public static final String EXTRA_LOCKSCREEN = "lockscreen";
 
     private ImageView art;
     private TextView title, artist, pos, dur;
     private SeekBar seek;
     private ImageButton play;
-    private PlayerService svc;
     private Track shown;
     private boolean dragging = false;
     private final Handler handler = new Handler();

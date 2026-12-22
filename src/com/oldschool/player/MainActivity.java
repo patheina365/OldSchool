@@ -1,6 +1,5 @@
 package com.oldschool.player;
 
-import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
@@ -14,7 +13,7 @@ import android.widget.TextView;
 
 import java.util.ArrayList;
 
-public class MainActivity extends Activity {
+public class MainActivity extends PlayerActivity {
     private final ArrayList<Track> tracks = new ArrayList<Track>();
     private final Handler handler = new Handler();
     private TrackAdapter adapter;
@@ -39,6 +38,12 @@ public class MainActivity extends Activity {
             }
         });
         load();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        svc = PlayerService.get();
     }
 
     private void load() {
