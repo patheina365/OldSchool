@@ -13,6 +13,7 @@ Plain Java, Android SDK only — no Gradle, no AndroidX, no third-party librarie
 - lock screen: notification with album art and controls; the now playing screen
   appears over the keyguard when the screen turns on while playing
 - volume keys: tap = volume step, hold VOLUME_UP = next track, hold VOLUME_DOWN = previous track
+- headset media button: play/pause; pause when the headphones are unplugged
 
 ## Build
 
@@ -44,5 +45,7 @@ adb install -r OldSchool.apk
 - `src/com/oldschool/player/PlayerActivity.java` — volume key long-press handling
 - `src/com/oldschool/player/MusicLibrary.java` — MediaStore scan
 - `src/com/oldschool/player/AlbumArt.java` — album art lookup + memory cache
+- `src/com/oldschool/player/MediaButtonReceiver.java` — headset media button receiver
+- `src/com/oldschool/player/Bg.java` — one background worker for scans and art
 - `src/com/oldschool/player/Track.java` — track model
 - `res/layout/` — activity_main, row_track, now_playing, notif_player
