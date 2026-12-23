@@ -17,13 +17,18 @@
             </intent-filter>
         </activity>
 
-        <service android:name=".PlayerService" />
+        <service android:name=".PlayerService" android:exported="true" />
 
         <receiver android:name=".MediaButtonReceiver">
             <intent-filter>
                 <action android:name="android.intent.action.MEDIA_BUTTON" />
             </intent-filter>
         </receiver>
+
+        <activity android:name=".AlbumActivity"
+            android:label="Album"
+            android:exported="true"
+            android:screenOrientation="portrait" />
 
         <activity android:name=".NowPlayingActivity"
             android:label="Now Playing"

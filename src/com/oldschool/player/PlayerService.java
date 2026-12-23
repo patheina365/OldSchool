@@ -30,6 +30,7 @@ public class PlayerService extends Service {
     public static final String ACTION_PREV = "com.oldschool.player.PREV";
     public static final String ACTION_STOP = "com.oldschool.player.STOP";
     public static final String EXTRA_INDEX = "index";
+    public static final String EXTRA_ALBUM = "album";
 
     private static final int NOTIF_ID = 1;
 
@@ -105,7 +106,12 @@ public class PlayerService extends Service {
         if (intent != null) {
             String a = intent.getAction();
             if (ACTION_PLAY.equals(a)) {
-                playAt(intent.getIntExtra(EXTRA_INDEX, 0));
+                String albumPath = intent.getStringExtra(EXTRA_ALBUM);
+                if (albumPath != null) {
+                    playAlbum(albumPath, intent.getIntExtra(EXTRA_INDEX, 0));
+                } else {
+                    playAt(intent.getIntExtra(EXTRA_INDEX, 0));
+                }
             } else if (ACTION_TOGGLE.equals(a)) {
                 toggle();
             } else if (ACTION_NEXT.equals(a)) {
@@ -163,6 +169,20 @@ public class PlayerService extends Service {
         }
         Track t = getTrack();
         return t != null ? (int) t.duration : 0;
+    }
+
+    public void playAlbum(String albumPath, int index) {
+        ArrayList<Album> albums = MusicLibrary.albumsCached();
+        if (albums == null) albums = MusicLibrary.albums(this);
+        for (int i = 0; i < albums.size(); i++) {
+            if (albums.get(i).path.equals(albumPath)) {
+                playlist.clear();
+                playlist.addAll(albums.get(i).tracks);
+                playAt(index);
+                return;
+            }
+        }
+        playAt(index);
     }
 
     public void playAt(final int i) {
