@@ -11,11 +11,10 @@ The code is plain Java against the Android SDK, no Gradle and no AndroidX. The A
 
 - album list from `/sdcard/Music`: one entry per folder with cover, name and track count;
   the MediaStore index plus a directory walk for files the index missed
-- two album views: a list and a grid with big covers, 2 per row
+- album list as a list or as a grid with big covers, 2 per row
 - album screen: the tracks of one album; tap a track to play the album from it
 - tags are read from the m4a atoms as UTF-8, so Russian titles and artists show correctly
 - plays what Android 2.3 decodes: MP3, OGG Vorbis, WAV, AAC in M4A/MP4/3GP, AMR, MIDI
-- `MediaPlayer` on `STREAM_MUSIC`, no effects, plays the files as they are
 - now playing screen: album art, title and artist, seek bar, prev/play/next
 - lock screen: the now playing screen opens over the keyguard with cover and controls
   when the screen wakes while a track is loaded; a notification with art and buttons while playing
@@ -23,19 +22,17 @@ The code is plain Java against the Android SDK, no Gradle and no AndroidX. The A
 - volume buttons: tap for a volume step, hold VOLUME_UP for the next track, hold VOLUME_DOWN for the previous one
 - headset button: play/pause; playback pauses when the headphones are unplugged
 
-## Audio and power
+## Audio and battery
 
-- the file is decoded by the platform `MediaPlayer` on `STREAM_MUSIC` exactly as it is: no
-  equalizer, no effects, no volume scaling, no transcoding; the decoder output reaches the
-  mixer at full volume
-- audio focus is taken with `AUDIOFOCUS_GAIN`; a transient loss pauses and resumes after
-- the partial wake lock is requested through `MediaPlayer.setWakeMode`; the framework holds
-  it only between `start()` and `pause()` (Android 2.3.6 `MediaPlayer`: `stayAwake(true)`
-  in `start()`, `stayAwake(false)` in `pause()`, `stop()`, `release()`)
-- the seek bar timer runs only while the screen is on and a track is playing, one tick per
-  second; it stops when paused or when the screen goes off
-- the library scan runs once and is cached in `library.tsv`; covers are loaded on one
-  background thread and cached in memory
+- the platform `MediaPlayer` decodes the file as it is: no equalizer, no effects, no volume
+  scaling, no transcoding
+- audio focus is taken with `AUDIOFOCUS_GAIN`; if focus is lost for a moment the track
+  pauses and resumes after
+- the partial wake lock is requested with `MediaPlayer.setWakeMode` and is held only while
+  the player is started; `pause()`, `stop()` and `release()` drop it
+- the seek bar updates once a second, and only while a track plays with the screen on
+- the scan result is cached in `library.tsv`; covers load on one background thread and stay
+  in memory
 
 ## Build
 
