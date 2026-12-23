@@ -6,11 +6,14 @@ import android.database.Cursor;
 import android.net.Uri;
 import android.os.Environment;
 import android.provider.MediaStore;
+import android.os.SystemClock;
+import android.util.Log;
 
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 
 public class MusicLibrary {
@@ -22,11 +25,72 @@ public class MusicLibrary {
     }
 
     public static synchronized ArrayList<Track> get(Context ctx) {
-        if (cached == null) cached = scan(ctx);
+        if (cached != null) return cached;
+        ArrayList<Track> disk = readCache(ctx);
+        if (disk != null && disk.size() > 0) {
+            cached = disk;
+            return cached;
+        }
+        cached = scan(ctx);
+        writeCache(ctx, cached);
         return cached;
     }
 
+    private static File cacheFile(Context ctx) {
+        return new File(ctx.getFilesDir(), "library.tsv");
+    }
+
+    private static void writeCache(Context ctx, ArrayList<Track> list) {
+        java.io.Writer w = null;
+        try {
+            w = new java.io.OutputStreamWriter(new java.io.FileOutputStream(cacheFile(ctx)), "UTF-8");
+            for (int i = 0; i < list.size(); i++) {
+                Track t = list.get(i);
+                w.write(clean(t.path) + "\t" + clean(t.title) + "\t" + clean(t.artist) + "\t"
+                        + clean(t.album) + "\t" + t.duration + "\n");
+            }
+        } catch (Exception e) {
+        } finally {
+            if (w != null) try { w.close(); } catch (Exception e) {}
+        }
+    }
+
+    private static String clean(String s) {
+        if (s == null) return "";
+        return s.replace('\t', ' ').replace('\n', ' ').replace('\r', ' ');
+    }
+
+    private static ArrayList<Track> readCache(Context ctx) {
+        File f = cacheFile(ctx);
+        if (!f.exists()) return null;
+        ArrayList<Track> out = new ArrayList<Track>();
+        java.io.BufferedReader r = null;
+        try {
+            r = new java.io.BufferedReader(new java.io.InputStreamReader(new java.io.FileInputStream(f), "UTF-8"));
+            String line;
+            while ((line = r.readLine()) != null) {
+                String[] p = line.split("\t", 5);
+                if (p.length < 5) continue;
+                String path = p[0];
+                if (!new File(path).exists()) continue;
+                long dur = 0;
+                try { dur = Long.parseLong(p[4]); } catch (Exception e) {}
+                out.add(new Track(0, path, emptyToNull(p[1]), emptyToNull(p[2]), emptyToNull(p[3]), dur));
+            }
+        } catch (Exception e) {
+            return null;
+        } finally {
+            if (r != null) try { r.close(); } catch (Exception e) {}
+        }
+        return out;
+    }
+
+    private static String emptyToNull(String s) {
+        return (s == null || s.length() == 0) ? null : s;
+    }
+
     public static ArrayList<Track> scan(Context ctx) {
+        long t0 = SystemClock.uptimeMillis();
         ArrayList<Track> out = new ArrayList<Track>();
         HashSet<String> seen = new HashSet<String>();
         String root = Environment.getExternalStorageDirectory().getAbsolutePath() + "/Music/";
@@ -54,8 +118,16 @@ public class MusicLibrary {
                     String path = c.getString(iData);
                     if (path == null) continue;
                     if (!seen.add(key(path, root))) continue;
-                    out.add(new Track(c.getLong(iId), path, c.getString(iTitle), c.getString(iArtist),
-                            c.getString(iAlbum), c.getLong(iDur)));
+                    String title = c.getString(iTitle);
+                    String artist = c.getString(iArtist);
+                    String album = c.getString(iAlbum);
+                    if (isMp4(path)) {
+                        Mp4Tags mt = Mp4Tags.read(path);
+                        if (mt.title != null && mt.title.length() > 0) title = mt.title;
+                        if (mt.artist != null && mt.artist.length() > 0) artist = mt.artist;
+                        if (mt.album != null && mt.album.length() > 0) album = mt.album;
+                    }
+                    out.add(new Track(c.getLong(iId), path, title, artist, album, c.getLong(iDur)));
                 }
             }
         } catch (Exception e) {
@@ -64,12 +136,75 @@ public class MusicLibrary {
             if (c != null) c.close();
         }
         walk(new File(root), out, seen, root);
+        Log.i("OldSchool", "scan " + out.size() + " tracks in " + (SystemClock.uptimeMillis() - t0) + " ms");
         Collections.sort(out, new Comparator<Track>() {
             public int compare(Track a, Track b) {
                 return a.name().compareToIgnoreCase(b.name());
             }
         });
         return out;
+    }
+
+    private static ArrayList<Album> albumsCached;
+
+    public static synchronized ArrayList<Album> albums(Context ctx) {
+        if (albumsCached == null) albumsCached = buildAlbums(get(ctx));
+        return albumsCached;
+    }
+
+    public static synchronized ArrayList<Album> albumsCached() {
+        return albumsCached;
+    }
+
+    private static ArrayList<Album> buildAlbums(ArrayList<Track> all) {
+        ArrayList<Album> out = new ArrayList<Album>();
+        HashMap<String, Album> byDir = new HashMap<String, Album>();
+        for (int i = 0; i < all.size(); i++) {
+            Track t = all.get(i);
+            int slash = t.path.lastIndexOf('/');
+            String dir = slash > 0 ? t.path.substring(0, slash) : t.path;
+            Album a = byDir.get(dir);
+            if (a == null) {
+                a = new Album(dir, albumName(dir));
+                a.coverPath = findCover(dir);
+                byDir.put(dir, a);
+                out.add(a);
+            }
+            a.tracks.add(t);
+        }
+        for (int i = 0; i < out.size(); i++) {
+            Collections.sort(out.get(i).tracks, new Comparator<Track>() {
+                public int compare(Track a, Track b) {
+                    return a.path.compareToIgnoreCase(b.path);
+                }
+            });
+        }
+        Collections.sort(out, new Comparator<Album>() {
+            public int compare(Album a, Album b) {
+                return a.name.compareToIgnoreCase(b.name);
+            }
+        });
+        return out;
+    }
+
+    private static String albumName(String dir) {
+        int i = dir.lastIndexOf('/');
+        String n = i >= 0 ? dir.substring(i + 1) : dir;
+        if (n.endsWith("_m4a")) n = n.substring(0, n.length() - 4);
+        return n.trim();
+    }
+
+    private static String findCover(String dir) {
+        File[] files = new File(dir).listFiles();
+        if (files == null) return null;
+        for (int i = 0; i < files.length; i++) {
+            String n = files[i].getName().toLowerCase();
+            if (n.equals("cover.jpg") || n.equals("cover.jpeg") || n.equals("cover.png")
+                    || n.equals("folder.jpg") || n.equals("folder.png")) {
+                return files[i].getAbsolutePath();
+            }
+        }
+        return null;
     }
 
     private static String key(String path, String root) {
@@ -90,10 +225,22 @@ public class MusicLibrary {
             } else if (isAudio(f.getName())) {
                 String p = f.getAbsolutePath();
                 if (seen.add(key(p, root))) {
-                    out.add(new Track(0, p, null, null, null, 0));
+                    String title = null, artist = null, album = null;
+                    if (isMp4(p)) {
+                        Mp4Tags mt = Mp4Tags.read(p);
+                        title = mt.title;
+                        artist = mt.artist;
+                        album = mt.album;
+                    }
+                    out.add(new Track(0, p, title, artist, album, 0));
                 }
             }
         }
+    }
+
+    private static boolean isMp4(String path) {
+        String n = path.toLowerCase();
+        return n.endsWith(".m4a") || n.endsWith(".m4b") || n.endsWith(".mp4");
     }
 
     private static boolean isAudio(String name) {

@@ -18,7 +18,7 @@ public class Track {
     }
 
     public String name() {
-        if (title != null && title.length() > 0) return title;
+        if (title != null && title.length() > 0 && title.indexOf('\uFFFD') < 0) return title;
         int slash = path.lastIndexOf('/');
         String n = slash >= 0 ? path.substring(slash + 1) : path;
         int dot = n.lastIndexOf('.');
