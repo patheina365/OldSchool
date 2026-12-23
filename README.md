@@ -57,6 +57,7 @@ adb install -r OldSchool.apk
 - drag the seek bar to seek
 - on the lock screen player: Back returns to the lock screen
 - hold VOLUME_UP / VOLUME_DOWN to skip to the next / previous track
+- with the screen off: press VOLUME_UP twice for the next track, VOLUME_DOWN twice for the previous one; the volume goes back to where it was
 - tap VOLUME_UP / VOLUME_DOWN for a normal volume step
 
 ## Project layout

@@ -15,6 +15,7 @@ import android.media.MediaPlayer;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.PowerManager;
+import android.os.SystemClock;
 import android.util.Log;
 import android.view.KeyEvent;
 import android.widget.RemoteViews;
@@ -82,8 +83,69 @@ public class PlayerService extends Service {
     private final BroadcastReceiver screenReceiver = new BroadcastReceiver() {
         public void onReceive(Context context, Intent intent) {
             if (Intent.ACTION_SCREEN_ON.equals(intent.getAction())) {
+                volumeClickDir = 0;
                 handler.removeCallbacks(showLockScreen);
                 handler.postDelayed(showLockScreen, 400);
+            }
+        }
+    };
+
+    private static final String ACTION_VOLUME_CHANGED = "android.media.VOLUME_CHANGED_ACTION";
+    private static final String EXTRA_VOLUME_STREAM = "android.media.EXTRA_VOLUME_STREAM_TYPE";
+    private static final String EXTRA_VOLUME_VALUE = "android.media.EXTRA_VOLUME_STREAM_VALUE";
+    private static final String EXTRA_VOLUME_PREV = "android.media.EXTRA_PREV_VOLUME_STREAM_VALUE";
+
+    private long volumeClickTime;
+    private int volumeClickDir;
+    private int volumeBefore;
+    private int ignoreVolumeValue = -1;
+
+    private final BroadcastReceiver volumeReceiver = new BroadcastReceiver() {
+        public void onReceive(Context context, Intent intent) {
+            if (ignoreVolumeValue >= 0) {
+                int v = intent.getIntExtra(EXTRA_VOLUME_VALUE, -1);
+                int expected = ignoreVolumeValue;
+                ignoreVolumeValue = -1;
+                if (v == expected) return;
+            }
+            if (!playing) return;
+            if (intent.getIntExtra(EXTRA_VOLUME_STREAM, -1) != AudioManager.STREAM_MUSIC) return;
+            PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+            if (pm != null && pm.isScreenOn()) return;
+            int value = intent.getIntExtra(EXTRA_VOLUME_VALUE, -1);
+            int prev = intent.getIntExtra(EXTRA_VOLUME_PREV, -1);
+            if (value < 0 || prev < 0) return;
+            int dir;
+            if (value > prev) {
+                dir = 1;
+            } else if (value < prev) {
+                dir = -1;
+            } else if (value >= audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)) {
+                dir = 1;
+            } else if (value == 0) {
+                dir = -1;
+            } else {
+                return;
+            }
+            long now = SystemClock.uptimeMillis();
+            if (volumeClickDir == dir && now - volumeClickTime <= 700) {
+                int restore = volumeBefore;
+                volumeClickDir = 0;
+                volumeClickTime = 0;
+                if (dir > 0) next();
+                else prevTrack();
+                if (restore >= 0) {
+                    ignoreVolumeValue = restore;
+                    try {
+                        audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, restore, 0);
+                    } catch (Exception e) {
+                        ignoreVolumeValue = -1;
+                    }
+                }
+            } else {
+                volumeClickDir = dir;
+                volumeClickTime = now;
+                volumeBefore = prev;
             }
         }
     };
@@ -110,6 +172,7 @@ public class PlayerService extends Service {
         mediaButton = new ComponentName(this, MediaButtonReceiver.class);
         registerReceiver(screenReceiver, new IntentFilter(Intent.ACTION_SCREEN_ON));
         registerReceiver(noisyReceiver, new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY));
+        registerReceiver(volumeReceiver, new IntentFilter(ACTION_VOLUME_CHANGED));
     }
 
     @Override
@@ -149,6 +212,7 @@ public class PlayerService extends Service {
         try {
             unregisterReceiver(screenReceiver);
             unregisterReceiver(noisyReceiver);
+            unregisterReceiver(volumeReceiver);
         } catch (Exception e) {
 
         }
