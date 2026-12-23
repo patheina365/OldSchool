@@ -5,10 +5,13 @@ import android.graphics.Bitmap;
 import android.os.Bundle;
 import android.os.Handler;
 import android.view.LayoutInflater;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
 import android.widget.BaseAdapter;
+import android.widget.GridView;
 import android.widget.ImageView;
 import android.widget.ListView;
 import android.widget.TextView;
@@ -16,30 +19,39 @@ import android.widget.TextView;
 import java.util.ArrayList;
 
 public class MainActivity extends PlayerActivity {
+    private static final int MENU_VIEW = 1;
+    private static final int MENU_NOW_PLAYING = 2;
+    private static final int MENU_SETTINGS = 3;
+
     private final ArrayList<Album> albums = new ArrayList<Album>();
     private final Handler handler = new Handler();
     private AlbumAdapter adapter;
+    private GridAdapter gridAdapter;
     private ListView list;
+    private GridView grid;
     private TextView empty;
     private LayoutInflater inflater;
+    private int viewMode = -1;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
         list = (ListView) findViewById(R.id.list);
+        grid = (GridView) findViewById(R.id.grid);
         empty = (TextView) findViewById(R.id.empty);
         inflater = LayoutInflater.from(this);
         adapter = new AlbumAdapter();
+        gridAdapter = new GridAdapter();
         list.setAdapter(adapter);
-        list.setOnItemClickListener(new AdapterView.OnItemClickListener() {
+        grid.setAdapter(gridAdapter);
+        AdapterView.OnItemClickListener click = new AdapterView.OnItemClickListener() {
             public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
-                Album a = albums.get(position);
-                Intent i = new Intent(MainActivity.this, AlbumActivity.class);
-                i.putExtra(AlbumActivity.EXTRA_ALBUM, a.path);
-                startActivity(i);
+                openAlbum(albums.get(position));
             }
-        });
+        };
+        list.setOnItemClickListener(click);
+        grid.setOnItemClickListener(click);
         load();
     }
 
@@ -47,6 +59,48 @@ public class MainActivity extends PlayerActivity {
     protected void onResume() {
         super.onResume();
         svc = PlayerService.get();
+        applyView();
+    }
+
+    @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+        menu.add(0, MENU_VIEW, 0, Settings.view(this) == Settings.VIEW_GRID ? "List view" : "Grid view");
+        menu.add(0, MENU_NOW_PLAYING, 1, "Now playing");
+        menu.add(0, MENU_SETTINGS, 2, "Settings");
+        return true;
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(MenuItem item) {
+        if (item.getItemId() == MENU_VIEW) {
+            Settings.setView(this, Settings.view(this) == Settings.VIEW_GRID ? Settings.VIEW_LIST : Settings.VIEW_GRID);
+            applyView();
+            return true;
+        }
+        if (item.getItemId() == MENU_NOW_PLAYING) {
+            startActivity(new Intent(this, NowPlayingActivity.class));
+            return true;
+        }
+        if (item.getItemId() == MENU_SETTINGS) {
+            startActivity(new Intent(this, SettingsActivity.class));
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
+    }
+
+    private void applyView() {
+        int v = Settings.view(this);
+        if (v == viewMode) return;
+        viewMode = v;
+        boolean g = v == Settings.VIEW_GRID;
+        grid.setVisibility(g ? View.VISIBLE : View.GONE);
+        list.setVisibility(g ? View.GONE : View.VISIBLE);
+    }
+
+    private void openAlbum(Album a) {
+        Intent i = new Intent(MainActivity.this, AlbumActivity.class);
+        i.putExtra(AlbumActivity.EXTRA_ALBUM, a.path);
+        startActivity(i);
     }
 
     private void load() {
@@ -71,7 +125,13 @@ public class MainActivity extends PlayerActivity {
         albums.clear();
         albums.addAll(found);
         adapter.notifyDataSetChanged();
+        gridAdapter.notifyDataSetChanged();
         empty.setVisibility(albums.isEmpty() ? View.VISIBLE : View.GONE);
+    }
+
+    private void refresh() {
+        adapter.notifyDataSetChanged();
+        gridAdapter.notifyDataSetChanged();
     }
 
     private class AlbumAdapter extends BaseAdapter {
@@ -94,18 +154,45 @@ public class MainActivity extends PlayerActivity {
             final Album a = albums.get(position);
             h.name.setText(a.name);
             h.count.setText(a.tracks.size() + (a.tracks.size() == 1 ? " track" : " tracks"));
-            Bitmap b = Covers.peek(a);
-            if (b != null) {
-                h.cover.setImageBitmap(b);
-            } else {
-                h.cover.setImageDrawable(null);
-                Covers.fetch(a, handler, new Runnable() {
-                    public void run() {
-                        adapter.notifyDataSetChanged();
-                    }
-                });
-            }
+            bindCover(a, h.cover);
             return convertView;
+        }
+    }
+
+    private class GridAdapter extends BaseAdapter {
+        public int getCount() { return albums.size(); }
+        public Object getItem(int position) { return albums.get(position); }
+        public long getItemId(int position) { return position; }
+
+        public View getView(int position, View convertView, ViewGroup parent) {
+            GridHolder h;
+            if (convertView == null) {
+                convertView = inflater.inflate(R.layout.grid_album, parent, false);
+                h = new GridHolder();
+                h.cover = (ImageView) convertView.findViewById(R.id.cover);
+                h.name = (TextView) convertView.findViewById(R.id.name);
+                convertView.setTag(h);
+            } else {
+                h = (GridHolder) convertView.getTag();
+            }
+            final Album a = albums.get(position);
+            h.name.setText(a.name);
+            bindCover(a, h.cover);
+            return convertView;
+        }
+    }
+
+    private void bindCover(final Album a, ImageView cover) {
+        Bitmap b = Covers.peek(a);
+        if (b != null) {
+            cover.setImageBitmap(b);
+        } else {
+            cover.setImageDrawable(null);
+            Covers.fetch(a, handler, new Runnable() {
+                public void run() {
+                    refresh();
+                }
+            });
         }
     }
 
@@ -113,5 +200,10 @@ public class MainActivity extends PlayerActivity {
         ImageView cover;
         TextView name;
         TextView count;
+    }
+
+    private static class GridHolder {
+        ImageView cover;
+        TextView name;
     }
 }

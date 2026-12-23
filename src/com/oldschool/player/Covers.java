@@ -9,7 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 public class Covers {
-    private static final int CACHE_SIZE = 12;
+    private static final int CACHE_SIZE = 24;
     private static final int TARGET = 128;
 
     private static final LinkedHashMap<String, Bitmap> cache =
