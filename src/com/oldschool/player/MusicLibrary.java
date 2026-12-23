@@ -36,6 +36,13 @@ public class MusicLibrary {
         return cached;
     }
 
+    public static synchronized void reset(Context ctx) {
+        cached = null;
+        albumsCached = null;
+        File f = cacheFile(ctx);
+        if (f.exists()) f.delete();
+    }
+
     private static File cacheFile(Context ctx) {
         return new File(ctx.getFilesDir(), "library.tsv");
     }

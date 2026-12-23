@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#000000">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="10dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Settings"
+            android:textColor="#ffffff"
+            android:textSize="16sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="Album view"
+            android:textColor="#888888"
+            android:textSize="11sp" />
+
+        <RadioGroup
+            android:id="@+id/view_group"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <RadioButton
+                android:id="@+id/view_list"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="List"
+                android:textColor="#ffffff"
+                android:textSize="14sp" />
+
+            <RadioButton
+                android:id="@+id/view_grid"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Grid, 2 covers per row"
+                android:textColor="#ffffff"
+                android:textSize="14sp" />
+        </RadioGroup>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="Lock screen"
+            android:textColor="#888888"
+            android:textSize="11sp" />
+
+        <CheckBox
+            android:id="@+id/lock_screen"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Show player and controls on the lock screen"
+            android:textColor="#ffffff"
+            android:textSize="13sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="Playback"
+            android:textColor="#888888"
+            android:textSize="11sp" />
+
+        <CheckBox
+            android:id="@+id/shuffle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Shuffle album"
+            android:textColor="#ffffff"
+            android:textSize="13sp" />
+
+        <RadioGroup
+            android:id="@+id/repeat_group"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <RadioButton
+                android:id="@+id/repeat_off"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Repeat: off"
+                android:textColor="#ffffff"
+                android:textSize="14sp" />
+
+            <RadioButton
+                android:id="@+id/repeat_all"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Repeat: all"
+                android:textColor="#ffffff"
+                android:textSize="14sp" />
+
+            <RadioButton
+                android:id="@+id/repeat_one"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Repeat: one"
+                android:textColor="#ffffff"
+                android:textSize="14sp" />
+        </RadioGroup>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="Library"
+            android:textColor="#888888"
+            android:textSize="11sp" />
+
+        <Button
+            android:id="@+id/rescan"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Rescan library" />
+
+        <TextView
+            android:id="@+id/status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textColor="#888888"
+            android:textSize="11sp" />
+    </LinearLayout>
+</ScrollView>

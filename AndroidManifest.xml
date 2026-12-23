@@ -10,7 +10,8 @@
 
     <application android:label="OldSchool" android:icon="@drawable/ic_launcher">
         <activity android:name=".MainActivity" android:label="OldSchool"
-            android:screenOrientation="portrait">
+            android:screenOrientation="portrait"
+            android:theme="@android:style/Theme.NoTitleBar">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -28,7 +29,13 @@
         <activity android:name=".AlbumActivity"
             android:label="Album"
             android:exported="true"
-            android:screenOrientation="portrait" />
+            android:screenOrientation="portrait"
+            android:theme="@android:style/Theme.NoTitleBar" />
+
+        <activity android:name=".SettingsActivity"
+            android:label="Settings"
+            android:screenOrientation="portrait"
+            android:theme="@android:style/Theme.NoTitleBar" />
 
         <activity android:name=".NowPlayingActivity"
             android:label="Now Playing"
