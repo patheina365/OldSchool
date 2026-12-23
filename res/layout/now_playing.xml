@@ -90,4 +90,15 @@
             android:background="#00000000"
             android:src="@android:drawable/ic_media_next" />
     </LinearLayout>
+
+    <TextView
+        android:id="@+id/hint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:gravity="center"
+        android:text="Back: lock screen"
+        android:textColor="#666666"
+        android:textSize="10sp"
+        android:visibility="gone" />
 </LinearLayout>

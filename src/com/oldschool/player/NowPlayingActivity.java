@@ -23,6 +23,7 @@ public class NowPlayingActivity extends PlayerActivity {
     private ImageButton play;
     private Track shown;
     private boolean dragging = false;
+    private boolean lockscreen = false;
     private final Handler handler = new Handler();
 
     private final BroadcastReceiver stateReceiver = new BroadcastReceiver() {
@@ -33,8 +34,7 @@ public class NowPlayingActivity extends PlayerActivity {
 
     private final BroadcastReceiver screenOffReceiver = new BroadcastReceiver() {
         public void onReceive(Context c, Intent i) {
-            if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())
-                    && getIntent().getBooleanExtra(EXTRA_LOCKSCREEN, false)) {
+            if (Intent.ACTION_SCREEN_OFF.equals(i.getAction()) && lockscreen) {
                 finish();
             }
         }
@@ -90,12 +90,17 @@ public class NowPlayingActivity extends PlayerActivity {
                 if (svc != null) svc.seekTo(s.getProgress());
             }
         });
+
+        lockscreen = getIntent().getBooleanExtra(EXTRA_LOCKSCREEN, false);
+        if (lockscreen) findViewById(R.id.hint).setVisibility(View.VISIBLE);
     }
 
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        lockscreen = intent.getBooleanExtra(EXTRA_LOCKSCREEN, false);
+        findViewById(R.id.hint).setVisibility(lockscreen ? View.VISIBLE : View.GONE);
     }
 
     @Override

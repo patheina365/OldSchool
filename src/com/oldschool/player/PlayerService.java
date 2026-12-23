@@ -20,6 +20,7 @@ import android.view.KeyEvent;
 import android.widget.RemoteViews;
 
 import java.util.ArrayList;
+import java.util.Collections;
 
 public class PlayerService extends Service {
     public static final String TAG = "OldSchool";
@@ -42,6 +43,7 @@ public class PlayerService extends Service {
     private boolean playing = false;
     private boolean prepared = false;
     private boolean resumeOnFocus = false;
+    private boolean autoStart = true;
     private AudioManager audioManager;
     private Track artRequested;
 
@@ -79,15 +81,24 @@ public class PlayerService extends Service {
 
     private final BroadcastReceiver screenReceiver = new BroadcastReceiver() {
         public void onReceive(Context context, Intent intent) {
-            if (Intent.ACTION_SCREEN_ON.equals(intent.getAction()) && playing) {
-                KeyguardManager km = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
-                if (km != null && km.inKeyguardRestrictedInputMode()) {
-                    Intent np = new Intent(PlayerService.this, NowPlayingActivity.class);
-                    np.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-                    np.putExtra(NowPlayingActivity.EXTRA_LOCKSCREEN, true);
-                    startActivity(np);
-                }
+            if (Intent.ACTION_SCREEN_ON.equals(intent.getAction())) {
+                handler.removeCallbacks(showLockScreen);
+                handler.postDelayed(showLockScreen, 400);
             }
+        }
+    };
+
+    private final Runnable showLockScreen = new Runnable() {
+        public void run() {
+            if (!Settings.lockScreen(PlayerService.this)) return;
+            if (index < 0 || playlist.isEmpty()) return;
+            KeyguardManager km = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
+            if (km == null || !km.inKeyguardRestrictedInputMode()) return;
+            Intent np = new Intent(PlayerService.this, NowPlayingActivity.class);
+            np.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP
+                    | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS);
+            np.putExtra(NowPlayingActivity.EXTRA_LOCKSCREEN, true);
+            startActivity(np);
         }
     };
 
@@ -132,6 +143,7 @@ public class PlayerService extends Service {
 
     @Override
     public void onDestroy() {
+        handler.removeCallbacks(showLockScreen);
         releasePlayer();
         if (audioManager != null) audioManager.abandonAudioFocus(focusListener);
         try {
@@ -178,7 +190,17 @@ public class PlayerService extends Service {
             if (albums.get(i).path.equals(albumPath)) {
                 playlist.clear();
                 playlist.addAll(albums.get(i).tracks);
-                playAt(index);
+                int start = index;
+                if (Settings.shuffle(this) && playlist.size() > 1) {
+                    Track picked = (index >= 0 && index < playlist.size()) ? playlist.get(index) : null;
+                    Collections.shuffle(playlist);
+                    if (picked != null) {
+                        int pos = playlist.indexOf(picked);
+                        if (pos > 0) Collections.swap(playlist, 0, pos);
+                    }
+                    start = 0;
+                }
+                playAt(start);
                 return;
             }
         }
@@ -218,12 +240,28 @@ public class PlayerService extends Service {
             player.setOnPreparedListener(new MediaPlayer.OnPreparedListener() {
                 public void onPrepared(MediaPlayer mp) {
                     prepared = true;
-                    start();
+                    if (autoStart) {
+                        start();
+                    } else {
+                        autoStart = true;
+                        playing = false;
+                        updateNotification();
+                        notifyState();
+                    }
                 }
             });
             player.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
                 public void onCompletion(MediaPlayer mp) {
-                    next();
+                    int rep = Settings.repeat(PlayerService.this);
+                    if (rep == Settings.REPEAT_ONE) {
+                        seekTo(0);
+                        start();
+                    } else if (rep == Settings.REPEAT_OFF && index >= playlist.size() - 1) {
+                        autoStart = false;
+                        playAt(0);
+                    } else {
+                        next();
+                    }
                 }
             });
             player.setOnErrorListener(new MediaPlayer.OnErrorListener() {
@@ -241,7 +279,7 @@ public class PlayerService extends Service {
     }
 
     public void start() {
-        if (player == null) return;
+        if (player == null || !prepared) return;
         if (audioManager.requestAudioFocus(focusListener, AudioManager.STREAM_MUSIC,
                 AudioManager.AUDIOFOCUS_GAIN) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
             return;
