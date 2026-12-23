@@ -37,13 +37,11 @@ public class AlbumActivity extends PlayerActivity {
             finish();
             return;
         }
-        setTitle(album.name);
-        setContentView(R.layout.activity_main);
+        setContentView(R.layout.activity_album);
+        ((TextView) findViewById(R.id.album_name)).setText(album.name);
         inflater = LayoutInflater.from(this);
         tracks.addAll(album.tracks);
         ListView list = (ListView) findViewById(R.id.list);
-        View empty = findViewById(R.id.empty);
-        empty.setVisibility(View.GONE);
         adapter = new TrackAdapter();
         list.setAdapter(adapter);
         list.setOnItemClickListener(new AdapterView.OnItemClickListener() {
