@@ -43,7 +43,7 @@ public class NowPlayingActivity extends PlayerActivity {
     private final Runnable tick = new Runnable() {
         public void run() {
             updateProgress();
-            handler.postDelayed(this, (svc != null && svc.isPlaying()) ? 500 : 1000);
+            if (svc != null && svc.isPlaying()) handler.postDelayed(this, 1000);
         }
     };
 
@@ -114,7 +114,6 @@ public class NowPlayingActivity extends PlayerActivity {
         registerReceiver(stateReceiver, new IntentFilter(PlayerService.ACTION_STATE));
         registerReceiver(screenOffReceiver, new IntentFilter(Intent.ACTION_SCREEN_OFF));
         updateUi();
-        handler.post(tick);
     }
 
     @Override
@@ -148,6 +147,8 @@ public class NowPlayingActivity extends PlayerActivity {
             loadArt(t);
         }
         updateProgress();
+        handler.removeCallbacks(tick);
+        if (svc.isPlaying()) handler.postDelayed(tick, 1000);
     }
 
     private void updateProgress() {
