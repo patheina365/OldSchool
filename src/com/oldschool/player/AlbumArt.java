@@ -10,6 +10,7 @@ import android.os.Handler;
 import android.provider.MediaStore;
 
 import java.io.File;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -33,17 +34,22 @@ public class AlbumArt {
         });
     }
 
+    private static final HashSet<String> missing = new HashSet<String>();
+
     public static Bitmap get(Context ctx, Track t) {
         if (t == null) return null;
         String key = t.album != null ? t.album : t.path;
         synchronized (cache) {
             Bitmap b = cache.get(key);
             if (b != null) return b;
+            if (missing.contains(key)) return null;
         }
         Bitmap b = load(ctx, t);
-        if (b != null) {
-            synchronized (cache) {
+        synchronized (cache) {
+            if (b != null) {
                 cache.put(key, b);
+            } else {
+                missing.add(key);
             }
         }
         return b;
