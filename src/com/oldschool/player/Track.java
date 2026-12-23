@@ -1,15 +1,13 @@
 package com.oldschool.player;
 
 public class Track {
-    public final long id;
     public final String path;
     public final String title;
     public final String artist;
     public final String album;
     public final long duration;
 
-    public Track(long id, String path, String title, String artist, String album, long duration) {
-        this.id = id;
+    public Track(String path, String title, String artist, String album, long duration) {
         this.path = path;
         this.title = title;
         this.artist = artist;

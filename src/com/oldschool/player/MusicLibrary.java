@@ -26,9 +26,11 @@ public class MusicLibrary {
 
     public static synchronized ArrayList<Track> get(Context ctx) {
         if (cached != null) return cached;
+        long t0 = SystemClock.uptimeMillis();
         ArrayList<Track> disk = readCache(ctx);
         if (disk != null && disk.size() > 0) {
             cached = disk;
+            Log.i("OldSchool", "cache " + disk.size() + " tracks in " + (SystemClock.uptimeMillis() - t0) + " ms");
             return cached;
         }
         cached = scan(ctx);
@@ -82,7 +84,7 @@ public class MusicLibrary {
                 if (!new File(path).exists()) continue;
                 long dur = 0;
                 try { dur = Long.parseLong(p[4]); } catch (Exception e) {}
-                out.add(new Track(0, path, emptyToNull(p[1]), emptyToNull(p[2]), emptyToNull(p[3]), dur));
+                out.add(new Track(path, emptyToNull(p[1]), emptyToNull(p[2]), emptyToNull(p[3]), dur));
             }
         } catch (Exception e) {
             return null;
@@ -104,7 +106,6 @@ public class MusicLibrary {
         ContentResolver cr = ctx.getContentResolver();
         Uri uri = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI;
         String[] cols = {
-                MediaStore.Audio.Media._ID,
                 MediaStore.Audio.Media.DATA,
                 MediaStore.Audio.Media.TITLE,
                 MediaStore.Audio.Media.ARTIST,
@@ -115,7 +116,6 @@ public class MusicLibrary {
         try {
             c = cr.query(uri, cols, MediaStore.Audio.Media.DATA + " LIKE ?", new String[]{root + "%"}, null);
             if (c != null) {
-                int iId = c.getColumnIndexOrThrow(MediaStore.Audio.Media._ID);
                 int iData = c.getColumnIndexOrThrow(MediaStore.Audio.Media.DATA);
                 int iTitle = c.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE);
                 int iArtist = c.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST);
@@ -134,7 +134,7 @@ public class MusicLibrary {
                         if (mt.artist != null && mt.artist.length() > 0) artist = mt.artist;
                         if (mt.album != null && mt.album.length() > 0) album = mt.album;
                     }
-                    out.add(new Track(c.getLong(iId), path, title, artist, album, c.getLong(iDur)));
+                    out.add(new Track(path, title, artist, album, c.getLong(iDur)));
                 }
             }
         } catch (Exception e) {
@@ -239,7 +239,7 @@ public class MusicLibrary {
                         artist = mt.artist;
                         album = mt.album;
                     }
-                    out.add(new Track(0, p, title, artist, album, 0));
+                    out.add(new Track(p, title, artist, album, 0));
                 }
             }
         }

@@ -45,6 +45,7 @@ public class PlayerService extends Service {
     private boolean prepared = false;
     private boolean resumeOnFocus = false;
     private boolean autoStart = true;
+    private int errorCount;
     private AudioManager audioManager;
     private Track artRequested;
 
@@ -222,8 +223,6 @@ public class PlayerService extends Service {
     }
 
     public boolean isPlaying() { return playing; }
-    public int getIndex() { return index; }
-    public int getCount() { return playlist.size(); }
     public Track getTrack() { return (index >= 0 && index < playlist.size()) ? playlist.get(index) : null; }
 
     public int getPosition() {
@@ -304,6 +303,7 @@ public class PlayerService extends Service {
             player.setOnPreparedListener(new MediaPlayer.OnPreparedListener() {
                 public void onPrepared(MediaPlayer mp) {
                     prepared = true;
+                    errorCount = 0;
                     if (autoStart) {
                         start();
                     } else {
@@ -331,6 +331,12 @@ public class PlayerService extends Service {
             player.setOnErrorListener(new MediaPlayer.OnErrorListener() {
                 public boolean onError(MediaPlayer mp, int what, int extra) {
                     Log.w(TAG, "MediaPlayer error " + what + "/" + extra + " " + (getTrack() != null ? getTrack().path : ""));
+                    errorCount++;
+                    if (errorCount >= playlist.size()) {
+                        errorCount = 0;
+                        pause();
+                        return true;
+                    }
                     next();
                     return true;
                 }

@@ -32,6 +32,8 @@ public class MainActivity extends PlayerActivity {
     private TextView empty;
     private LayoutInflater inflater;
     private int viewMode = -1;
+    private ArrayList<Album> shown;
+    private boolean loading;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -60,6 +62,7 @@ public class MainActivity extends PlayerActivity {
         super.onResume();
         svc = PlayerService.get();
         applyView();
+        if (MusicLibrary.albumsCached() != shown) load();
     }
 
     @Override
@@ -104,16 +107,19 @@ public class MainActivity extends PlayerActivity {
     }
 
     private void load() {
+        if (loading) return;
         ArrayList<Album> cachedAlbums = MusicLibrary.albumsCached();
         if (cachedAlbums != null) {
             show(cachedAlbums);
             return;
         }
+        loading = true;
         Bg.run(new Runnable() {
             public void run() {
                 final ArrayList<Album> found = MusicLibrary.albums(MainActivity.this);
                 handler.post(new Runnable() {
                     public void run() {
+                        loading = false;
                         show(found);
                     }
                 });
@@ -122,6 +128,7 @@ public class MainActivity extends PlayerActivity {
     }
 
     private void show(ArrayList<Album> found) {
+        shown = found;
         albums.clear();
         albums.addAll(found);
         adapter.notifyDataSetChanged();
