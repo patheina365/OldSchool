@@ -5,16 +5,22 @@ English version: [README.md](README.md)
 Музыкальный плеер для старых Android-телефонов. Писался под TCT/Alcatel MTC 960
 с Android 2.3.6: одно ядро ARMv6, экран 240x320, 207 МБ оперативной памяти.
 
-Код — обычная Java под Android SDK, без Gradle и AndroidX. APK весит около 43 КБ.
+Код — обычная Java под Android SDK, без Gradle и AndroidX. APK весит около 46 КБ.
 
 ## Возможности
 
-- список треков из `/sdcard/Music`: индекс MediaStore плюс обход каталога для файлов, которых в индексе нет
+- список альбомов из `/sdcard/Music`: одна строка на папку — обложка, название и число треков;
+  индекс MediaStore плюс обход каталога для файлов, которых в индексе нет
+- два вида списка альбомов: список и сетка с крупными обложками по 2 в ряд
+- экран альбома: треки одного альбома; нажатие на трек запускает альбом с него
+- теги читаются прямо из атомов m4a как UTF-8, поэтому русские названия и исполнители видны правильно
 - играет то, что умеет Android 2.3: MP3, OGG Vorbis, WAV, AAC в M4A/MP4/3GP, AMR, MIDI
 - `MediaPlayer` на `STREAM_MUSIC`, без эффектов, файлы играют как есть
 - экран «сейчас играет»: обложка, название и исполнитель, полоса перемотки, назад/играть/вперёд
-- экран блокировки: уведомление с обложкой и кнопками; при включении экрана во время
-  воспроизведения поверх блокировки открывается экран «сейчас играет»
+- экран блокировки: при включении экрана с загруженным треком поверх блокировки открывается
+  экран «сейчас играет» с обложкой и кнопками; во время игры — уведомление с обложкой и кнопками
+- настройки: вид списка альбомов, показ плеера на экране блокировки, перемешивание альбома,
+  повтор (выкл/все/один), пересканирование библиотеки
 - кнопки громкости: нажатие — шаг громкости, удержание VOLUME_UP — следующий трек,
   удержание VOLUME_DOWN — предыдущий
 - кнопка гарнитуры: играть/пауза; при отключении наушников воспроизведение встаёт на паузу
@@ -36,21 +42,29 @@ adb install -r OldSchool.apk
 
 ## Управление
 
-- нажатие на трек в списке запускает его и открывает экран «сейчас играет»
+- нажатие на альбом открывает его треки; нажатие на трек запускает альбом с него
+- MENU в списке альбомов: переключение список/сетка, экран «сейчас играет», настройки
 - кнопки назад / играть-пауза / вперёд на экране и в уведомлении
 - перемотка перетаскиванием полосы
+- на экране блокировки: Back возвращает к экрану блокировки
 - удержание VOLUME_UP / VOLUME_DOWN — следующий / предыдущий трек
 - нажатие VOLUME_UP / VOLUME_DOWN — обычный шаг громкости
 
 ## Структура проекта
 
-- `src/com/oldschool/player/MainActivity.java`: список треков
-- `src/com/oldschool/player/NowPlayingActivity.java`: экран «сейчас играет»
-- `src/com/oldschool/player/PlayerService.java`: сервис с MediaPlayer, уведомление, экран блокировки
+- `src/com/oldschool/player/MainActivity.java`: список альбомов, виды «список» и «сетка»
+- `src/com/oldschool/player/AlbumActivity.java`: треки одного альбома
+- `src/com/oldschool/player/NowPlayingActivity.java`: экран «сейчас играет» и экран блокировки
+- `src/com/oldschool/player/PlayerService.java`: сервис с MediaPlayer, уведомление, запуск экрана блокировки
+- `src/com/oldschool/player/Settings.java`: хранение настроек
+- `src/com/oldschool/player/SettingsActivity.java`: экран настроек
 - `src/com/oldschool/player/PlayerActivity.java`: обработка удержания кнопок громкости
-- `src/com/oldschool/player/MusicLibrary.java`: чтение библиотеки через MediaStore
+- `src/com/oldschool/player/MusicLibrary.java`: чтение библиотеки, кэш сканирования, альбомы
+- `src/com/oldschool/player/Mp4Tags.java`: чтение тегов m4a
 - `src/com/oldschool/player/AlbumArt.java`: поиск обложек и кэш в памяти
+- `src/com/oldschool/player/Covers.java`: загрузка обложек альбомов и кэш в памяти
+- `src/com/oldschool/player/Album.java`: модель альбома
 - `src/com/oldschool/player/MediaButtonReceiver.java`: приём кнопок гарнитуры
 - `src/com/oldschool/player/Bg.java`: один фоновый поток для сканирования и обложек
 - `src/com/oldschool/player/Track.java`: модель трека
-- `res/layout/`: activity_main, row_track, now_playing, notif_player
+- `res/layout/`: activity_main, activity_album, activity_settings, row_album, grid_album, row_track, now_playing, notif_player

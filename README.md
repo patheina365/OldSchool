@@ -5,16 +5,21 @@
 Music player for old Android phones. It was written for a TCT/Alcatel MTC 960
 running Android 2.3.6: a single ARMv6 core, a 240x320 screen, 207 MB of RAM.
 
-The code is plain Java against the Android SDK, no Gradle and no AndroidX. The APK is about 43 KB.
+The code is plain Java against the Android SDK, no Gradle and no AndroidX. The APK is about 46 KB.
 
 ## Features
 
-- track list from `/sdcard/Music`: the MediaStore index plus a directory walk for files the index missed
+- album list from `/sdcard/Music`: one entry per folder with cover, name and track count;
+  the MediaStore index plus a directory walk for files the index missed
+- two album views: a list and a grid with big covers, 2 per row
+- album screen: the tracks of one album; tap a track to play the album from it
+- tags are read from the m4a atoms as UTF-8, so Russian titles and artists show correctly
 - plays what Android 2.3 decodes: MP3, OGG Vorbis, WAV, AAC in M4A/MP4/3GP, AMR, MIDI
 - `MediaPlayer` on `STREAM_MUSIC`, no effects, plays the files as they are
 - now playing screen: album art, title and artist, seek bar, prev/play/next
-- lock screen: notification with album art and buttons; the now playing screen opens over
-  the keyguard when the screen wakes up during playback
+- lock screen: the now playing screen opens over the keyguard with cover and controls
+  when the screen wakes while a track is loaded; a notification with art and buttons while playing
+- settings: album view, lock screen player on/off, shuffle album, repeat off/all/one, rescan library
 - volume buttons: tap for a volume step, hold VOLUME_UP for the next track, hold VOLUME_DOWN for the previous one
 - headset button: play/pause; playback pauses when the headphones are unplugged
 
@@ -35,21 +40,29 @@ adb install -r OldSchool.apk
 
 ## Controls
 
-- tap a track in the list to play it and open the now playing screen
+- tap an album to open its tracks; tap a track to play the album from it
+- MENU on the album list: switch list/grid view, open now playing, open settings
 - prev / play-pause / next on the now playing screen and in the notification
 - drag the seek bar to seek
+- on the lock screen player: Back returns to the lock screen
 - hold VOLUME_UP / VOLUME_DOWN to skip to the next / previous track
 - tap VOLUME_UP / VOLUME_DOWN for a normal volume step
 
 ## Project layout
 
-- `src/com/oldschool/player/MainActivity.java`: track list
-- `src/com/oldschool/player/NowPlayingActivity.java`: now playing screen
-- `src/com/oldschool/player/PlayerService.java`: MediaPlayer service, notification, lock screen
+- `src/com/oldschool/player/MainActivity.java`: album list, list and grid views
+- `src/com/oldschool/player/AlbumActivity.java`: tracks of one album
+- `src/com/oldschool/player/NowPlayingActivity.java`: now playing screen and lock screen player
+- `src/com/oldschool/player/PlayerService.java`: MediaPlayer service, notification, lock screen trigger
+- `src/com/oldschool/player/Settings.java`: settings storage
+- `src/com/oldschool/player/SettingsActivity.java`: settings screen
 - `src/com/oldschool/player/PlayerActivity.java`: volume key long-press handling
-- `src/com/oldschool/player/MusicLibrary.java`: MediaStore scan
+- `src/com/oldschool/player/MusicLibrary.java`: MediaStore scan, directory walk, scan cache, albums
+- `src/com/oldschool/player/Mp4Tags.java`: m4a tag reader
 - `src/com/oldschool/player/AlbumArt.java`: album art lookup and memory cache
+- `src/com/oldschool/player/Covers.java`: album cover loader and memory cache
+- `src/com/oldschool/player/Album.java`: album model
 - `src/com/oldschool/player/MediaButtonReceiver.java`: headset media button receiver
 - `src/com/oldschool/player/Bg.java`: one background worker for scans and art
 - `src/com/oldschool/player/Track.java`: track model
-- `res/layout/`: activity_main, row_track, now_playing, notif_player
+- `res/layout/`: activity_main, activity_album, activity_settings, row_album, grid_album, row_track, now_playing, notif_player
