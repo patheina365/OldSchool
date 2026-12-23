@@ -23,6 +23,20 @@ The code is plain Java against the Android SDK, no Gradle and no AndroidX. The A
 - volume buttons: tap for a volume step, hold VOLUME_UP for the next track, hold VOLUME_DOWN for the previous one
 - headset button: play/pause; playback pauses when the headphones are unplugged
 
+## Audio and power
+
+- the file is decoded by the platform `MediaPlayer` on `STREAM_MUSIC` exactly as it is: no
+  equalizer, no effects, no volume scaling, no transcoding; the decoder output reaches the
+  mixer at full volume
+- audio focus is taken with `AUDIOFOCUS_GAIN`; a transient loss pauses and resumes after
+- the partial wake lock is requested through `MediaPlayer.setWakeMode`; the framework holds
+  it only between `start()` and `pause()` (Android 2.3.6 `MediaPlayer`: `stayAwake(true)`
+  in `start()`, `stayAwake(false)` in `pause()`, `stop()`, `release()`)
+- the seek bar timer runs only while the screen is on and a track is playing, one tick per
+  second; it stops when paused or when the screen goes off
+- the library scan runs once and is cached in `library.tsv`; covers are loaded on one
+  background thread and cached in memory
+
 ## Build
 
 Needs Android SDK build-tools 36.0.0, `platforms/android-10/android.jar` and JDK 21. Works on macOS and Linux;
