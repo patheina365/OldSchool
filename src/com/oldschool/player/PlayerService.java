@@ -344,6 +344,11 @@ public class PlayerService extends Service {
         }
     }
 
+    public void prevTrack() {
+        if (playlist.isEmpty()) return;
+        playAt((index - 1 + playlist.size()) % playlist.size());
+    }
+
     public void seekTo(int ms) {
         if (player != null && prepared) {
             try {

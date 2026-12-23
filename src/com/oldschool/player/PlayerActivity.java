@@ -13,6 +13,7 @@ public abstract class PlayerActivity extends Activity {
     public boolean onKeyDown(int keyCode, KeyEvent event) {
         if (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) {
             if (event.getRepeatCount() == 0) {
+                volumeLongPressed = false;
                 event.startTracking();
             }
             return true;
@@ -22,6 +23,7 @@ public abstract class PlayerActivity extends Activity {
 
     @Override
     public boolean onKeyLongPress(int keyCode, KeyEvent event) {
+        if (svc == null) svc = PlayerService.get();
         if (keyCode == KeyEvent.KEYCODE_VOLUME_UP) {
             volumeLongPressed = true;
             if (svc != null) svc.next();
@@ -29,7 +31,7 @@ public abstract class PlayerActivity extends Activity {
         }
         if (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) {
             volumeLongPressed = true;
-            if (svc != null) svc.prev();
+            if (svc != null) svc.prevTrack();
             return true;
         }
         return super.onKeyLongPress(keyCode, event);
